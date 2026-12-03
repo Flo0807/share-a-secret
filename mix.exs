@@ -67,7 +67,7 @@ defmodule ShareSecret.MixProject do
        depth: 1},
 
       # Utilities
-      {:gettext, "== 1.0.2"},
+      {:gettext, "== 1.1.0"},
       {:jason, "== 1.4.5"},
 
       # Dev and Test
