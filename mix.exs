@@ -45,7 +45,7 @@ defmodule ShareSecret.MixProject do
       {:phoenix, "== 1.8.18"},
       {:phoenix_html, "== 4.4.0"},
       {:phoenix_live_view, "== 1.2.16"},
-      {:bandit, "== 1.15.0"},
+      {:bandit, "== 1.16.0"},
 
       # Database and Persistence
       {:ecto_sql, "== 3.15.0"},
