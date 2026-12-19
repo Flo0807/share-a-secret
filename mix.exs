@@ -50,7 +50,7 @@ defmodule ShareSecret.MixProject do
       # Database and Persistence
       {:ecto_sql, "== 3.15.0"},
       {:phoenix_ecto, "== 4.7.1"},
-      {:postgrex, "== 0.23.0"},
+      {:postgrex, "== 0.23.1"},
 
       # Monitoring and Telemetry
       {:phoenix_live_dashboard, "== 0.9.1"},
