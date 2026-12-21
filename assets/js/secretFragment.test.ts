@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 
-import { captureSecretFragment, takeSecretFragment } from './secretFragment.js'
+import {
+  captureSecretFragment,
+  takeSecretFragment,
+  type SecretFragmentBrowser
+} from './secretFragment.ts'
 
 afterEach(() => takeSecretFragment())
 
 test('captures and scrubs every fragment before LiveView can read it', () => {
-  const calls = []
-  const browser = {
+  const calls: unknown[][] = []
+  const browser: SecretFragmentBrowser = {
     location: {
       hash: '#v1.sensitive-root',
       pathname: '/secret-id',
@@ -27,8 +31,8 @@ test('captures and scrubs every fragment before LiveView can read it', () => {
 })
 
 test('also scrubs malformed fragments and leaves fragment-free URLs alone', () => {
-  const calls = []
-  const browser = {
+  const calls: unknown[][] = []
+  const browser: SecretFragmentBrowser = {
     location: { hash: '#malformed', pathname: '/', search: '' },
     history: { state: null, replaceState: (...args) => calls.push(args) }
   }

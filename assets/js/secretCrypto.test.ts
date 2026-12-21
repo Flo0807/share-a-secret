@@ -13,7 +13,7 @@ import {
   parseRootFragment,
   secretTooLarge,
   validSecretId
-} from './secretCrypto.js'
+} from './secretCrypto.ts'
 
 const id = '123e4567-e89b-42d3-a456-426614174000'
 const otherId = '123e4567-e89b-42d3-a456-426614174001'
@@ -51,7 +51,10 @@ describe('v1 encryption protocol', () => {
     const secret = '\uFEFFemoji: 🔐\nNUL:\u0000\r\n日本語'
     const encrypted = await createEncryptedSecret(secret)
 
-    assert.equal(await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root), secret)
+    assert.equal(
+      await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root),
+      secret
+    )
   })
 
   it('derives a claim key independently of the encryption key', async () => {
@@ -65,7 +68,10 @@ describe('v1 encryption protocol', () => {
   it('rejects a wrong root, a different id, and tampering', async () => {
     const encrypted = await createEncryptedSecret('secret', { id, root, iv })
     const tampered = base64UrlDecode(encrypted.payload)
-    tampered[tampered.length - 1] ^= 1
+    const lastIndex = tampered.length - 1
+    const lastByte = tampered[lastIndex]
+    if (lastByte === undefined) throw new Error('encrypted envelope is empty')
+    tampered[lastIndex] = lastByte ^ 1
 
     await assert.rejects(decryptEncryptedSecret(id, encrypted.payload, otherRoot))
     await assert.rejects(decryptEncryptedSecret(otherId, encrypted.payload, root))
@@ -73,7 +79,10 @@ describe('v1 encryption protocol', () => {
   })
 
   it('enforces the plaintext byte limit', async () => {
-    await assert.rejects(createEncryptedSecret('a'.repeat(MAX_SECRET_BYTES + 1)), /invalid secret length/)
+    await assert.rejects(
+      createEncryptedSecret('a'.repeat(MAX_SECRET_BYTES + 1)),
+      /invalid secret length/
+    )
     await assert.rejects(createEncryptedSecret(''), /invalid secret length/)
   })
 
@@ -82,15 +91,26 @@ describe('v1 encryption protocol', () => {
     assert.equal(secretTooLarge(secret), false)
     assert.equal(secretTooLarge(secret + 'a'), true)
     const encrypted = await createEncryptedSecret(secret)
-    assert.equal(await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root), secret)
+    assert.equal(
+      await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root),
+      secret
+    )
     await assert.rejects(createEncryptedSecret(secret + 'a'), /invalid secret length/)
   })
 
   it('rejects unknown envelope versions and empty or oversized envelopes', async () => {
-    for (const [version, size] of [[2, 30], [1, 29], [1, 65566]]) {
+    const invalidEnvelopes: ReadonlyArray<readonly [number, number]> = [
+      [2, 30],
+      [1, 29],
+      [1, 65566]
+    ]
+    for (const [version, size] of invalidEnvelopes) {
       const envelope = new Uint8Array(size)
       envelope[0] = version
-      await assert.rejects(decryptEncryptedSecret(id, base64UrlEncode(envelope), root), /invalid encrypted envelope/)
+      await assert.rejects(
+        decryptEncryptedSecret(id, base64UrlEncode(envelope), root),
+        /invalid encrypted envelope/
+      )
     }
   })
 

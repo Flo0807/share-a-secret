@@ -1,3 +1,19 @@
+type CryptoBytes = Uint8Array<ArrayBuffer>
+type RootInput = string | CryptoBytes
+
+export interface EncryptedSecretOptions {
+  id?: string
+  root?: RootInput
+  iv?: CryptoBytes
+}
+
+export interface EncryptedSecret {
+  id: string
+  payload: string
+  claimVerifier: string
+  root: string
+}
+
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
@@ -14,20 +30,17 @@ const aadPrefix = 'share-a-secret\0v1\0'
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const base64UrlPattern = /^[A-Za-z0-9_-]+$/
 
-export function base64UrlEncode (bytes) {
+export function base64UrlEncode(bytes: CryptoBytes): string {
   let binary = ''
 
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
   }
 
-  return btoa(binary)
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '')
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
-export function base64UrlDecode (value, expectedLength) {
+export function base64UrlDecode(value: unknown, expectedLength?: number): CryptoBytes {
   if (typeof value !== 'string' || !base64UrlPattern.test(value)) {
     throw new Error('invalid base64url value')
   }
@@ -35,11 +48,11 @@ export function base64UrlDecode (value, expectedLength) {
   const paddingLength = (4 - (value.length % 4)) % 4
   const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat(paddingLength)
 
-  let binary
+  let binary: string
 
   try {
     binary = atob(padded)
-  } catch (_error) {
+  } catch {
     throw new Error('invalid base64url value')
   }
 
@@ -56,21 +69,21 @@ export function base64UrlDecode (value, expectedLength) {
   return bytes
 }
 
-export function validSecretId (id) {
+export function validSecretId(id: unknown): boolean {
   return typeof id === 'string' && uuidPattern.test(id)
 }
 
-export function randomRoot () {
+export function randomRoot(): CryptoBytes {
   return crypto.getRandomValues(new Uint8Array(ROOT_BYTES))
 }
 
-export function randomIv () {
+export function randomIv(): CryptoBytes {
   return crypto.getRandomValues(new Uint8Array(IV_BYTES))
 }
 
-export function parseRootFragment (fragment) {
+export function parseRootFragment(fragment: string | null): CryptoBytes {
   // One optional '#', the 'v1.' prefix and an unpadded 32-byte root.
-  if (typeof fragment !== 'string' || fragment.length > 4 + Math.ceil(ROOT_BYTES * 8 / 6)) {
+  if (typeof fragment !== 'string' || fragment.length > 4 + Math.ceil((ROOT_BYTES * 8) / 6)) {
     throw new Error('invalid secret fragment')
   }
   const value = fragment.startsWith('#') ? fragment.slice(1) : fragment
@@ -83,7 +96,7 @@ export function parseRootFragment (fragment) {
   return base64UrlDecode(parts[1], ROOT_BYTES)
 }
 
-export function buildSecretUrl (origin, id, root) {
+export function buildSecretUrl(origin: string, id: string, root: RootInput): string {
   assertSecretId(id)
   const rootBytes = normalizeRoot(root)
   const url = new URL(`/${id}`, origin)
@@ -92,7 +105,7 @@ export function buildSecretUrl (origin, id, root) {
   return url.toString()
 }
 
-export function secretTooLarge (value) {
+export function secretTooLarge(value: string): boolean {
   if (value.length > MAX_SECRET_BYTES) return true
   const bytes = encoder.encode(value)
   const tooLarge = bytes.length > MAX_SECRET_BYTES
@@ -100,7 +113,10 @@ export function secretTooLarge (value) {
   return tooLarge
 }
 
-export async function createEncryptedSecret (secret, options = {}) {
+export async function createEncryptedSecret(
+  secret: string,
+  options: EncryptedSecretOptions = {}
+): Promise<EncryptedSecret> {
   if (typeof secret !== 'string') {
     throw new Error('secret must be a string')
   }
@@ -123,12 +139,18 @@ export async function createEncryptedSecret (secret, options = {}) {
     const encryptionKey = await deriveEncryptionKey(material, id)
     const claimKey = await deriveClaimBytes(material, id)
     try {
-      const ciphertext = new Uint8Array(await crypto.subtle.encrypt({
-        name: 'AES-GCM',
-        iv,
-        additionalData: additionalData(id),
-        tagLength: TAG_BYTES * 8
-      }, encryptionKey, plaintext))
+      const ciphertext = new Uint8Array(
+        await crypto.subtle.encrypt(
+          {
+            name: 'AES-GCM',
+            iv,
+            additionalData: additionalData(id),
+            tagLength: TAG_BYTES * 8
+          },
+          encryptionKey,
+          plaintext
+        )
+      )
       const envelope = concatenate(Uint8Array.of(PROTOCOL_VERSION), iv, ciphertext)
       const claimVerifier = new Uint8Array(await crypto.subtle.digest('SHA-256', claimKey))
 
@@ -147,7 +169,7 @@ export async function createEncryptedSecret (secret, options = {}) {
   }
 }
 
-export async function deriveClaimKey (id, root) {
+export async function deriveClaimKey(id: string, root: RootInput): Promise<string> {
   assertSecretId(id)
   const rootBytes = normalizeRoot(root)
 
@@ -163,12 +185,16 @@ export async function deriveClaimKey (id, root) {
   }
 }
 
-export async function decryptEncryptedSecret (id, encodedEnvelope, root) {
+export async function decryptEncryptedSecret(
+  id: string,
+  encodedEnvelope: string,
+  root: RootInput
+): Promise<string> {
   assertSecretId(id)
   const rootBytes = normalizeRoot(root)
-  let envelope
-  let iv
-  let ciphertext
+  let envelope: CryptoBytes | undefined
+  let iv: CryptoBytes | undefined
+  let ciphertext: CryptoBytes | undefined
 
   try {
     envelope = base64UrlDecode(encodedEnvelope)
@@ -184,12 +210,18 @@ export async function decryptEncryptedSecret (id, encodedEnvelope, root) {
     iv = envelope.slice(1, 1 + IV_BYTES)
     ciphertext = envelope.slice(1 + IV_BYTES)
     const encryptionKey = await deriveEncryptionKey(await importRoot(rootBytes), id)
-    const plaintext = new Uint8Array(await crypto.subtle.decrypt({
-      name: 'AES-GCM',
-      iv,
-      additionalData: additionalData(id),
-      tagLength: TAG_BYTES * 8
-    }, encryptionKey, ciphertext))
+    const plaintext = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv,
+          additionalData: additionalData(id),
+          tagLength: TAG_BYTES * 8
+        },
+        encryptionKey,
+        ciphertext
+      )
+    )
 
     try {
       return decoder.decode(plaintext)
@@ -204,33 +236,38 @@ export async function decryptEncryptedSecret (id, encodedEnvelope, root) {
   }
 }
 
-export function clearBytes (bytes) {
+export function clearBytes(bytes: CryptoBytes | null | undefined): void {
   if (bytes instanceof Uint8Array) bytes.fill(0)
 }
 
-function importRoot (root) {
+function importRoot(root: CryptoBytes): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', root, 'HKDF', false, ['deriveKey', 'deriveBits'])
 }
 
-function keyParams (id, info) {
+function keyParams(id: string, info: CryptoBytes): HkdfParams {
   return { name: 'HKDF', hash: 'SHA-256', salt: encoder.encode(id), info }
 }
 
-function deriveEncryptionKey (material, id) {
-  return crypto.subtle.deriveKey(keyParams(id, encryptionInfo), material,
-    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+function deriveEncryptionKey(material: CryptoKey, id: string): Promise<CryptoKey> {
+  return crypto.subtle.deriveKey(
+    keyParams(id, encryptionInfo),
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  )
 }
 
-async function deriveClaimBytes (material, id) {
+async function deriveClaimBytes(material: CryptoKey, id: string): Promise<CryptoBytes> {
   const bits = await crypto.subtle.deriveBits(keyParams(id, claimInfo), material, ROOT_BYTES * 8)
   return new Uint8Array(bits)
 }
 
-function additionalData (id) {
+function additionalData(id: string): CryptoBytes {
   return encoder.encode(`${aadPrefix}${id}`)
 }
 
-function normalizeRoot (root) {
+function normalizeRoot(root: RootInput): CryptoBytes {
   const bytes = typeof root === 'string' ? base64UrlDecode(root, ROOT_BYTES) : new Uint8Array(root)
 
   if (bytes.length !== ROOT_BYTES) {
@@ -241,7 +278,7 @@ function normalizeRoot (root) {
   return bytes
 }
 
-function normalizeIv (iv) {
+function normalizeIv(iv: CryptoBytes): CryptoBytes {
   const bytes = new Uint8Array(iv)
 
   if (bytes.length !== IV_BYTES) {
@@ -252,11 +289,11 @@ function normalizeIv (iv) {
   return bytes
 }
 
-function assertSecretId (id) {
+function assertSecretId(id: string): void {
   if (!validSecretId(id)) throw new Error('invalid secret id')
 }
 
-function concatenate (...arrays) {
+function concatenate(...arrays: CryptoBytes[]): CryptoBytes {
   const totalLength = arrays.reduce((length, array) => length + array.length, 0)
   const result = new Uint8Array(totalLength)
   let offset = 0

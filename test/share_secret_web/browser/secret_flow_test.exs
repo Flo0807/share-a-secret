@@ -31,6 +31,8 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
     assert uri.query == nil
     assert String.starts_with?(uri.fragment, "v1.")
     refute_frames_contain(session, [secret_text, root], "create-encrypted-secrets")
+    assert evaluate_js(session, "document.querySelector('#link-0').defaultValue") == ""
+    assert evaluate_js(session, "document.querySelector('#secret-input').defaultValue") == ""
 
     stored = Repo.get!(Secret, id)
     assert stored.format_version == 1
@@ -52,6 +54,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       |> assert_has("#secret-output:not([hidden])")
 
     assert element_value(session, "#secret-text") == secret_text
+    assert evaluate_js(session, "document.querySelector('#secret-text').defaultValue") == ""
     refute_frames_contain(session, [secret_text, root], "claim-encrypted-secret")
     assert Repo.get(Secret, id) == nil
 
@@ -91,6 +94,8 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
   end
 
   test "a modified fragment fails without consuming the valid link", %{conn: conn} do
+    install_websocket_recorder(conn)
+
     session =
       conn
       |> visit(~p"/")
@@ -118,6 +123,35 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       |> assert_has("#secret-output:not([hidden])")
 
     assert element_value(session, "#secret-text") == "tamper-resistant"
+    assert evaluate_js(session, "window.location.hash") == ""
+    refute_frames_contain(session, ["tamper-resistant", root], "claim-encrypted-secret")
+  end
+
+  test "a corrupted record is consumed without displaying unauthenticated text", %{conn: conn} do
+    session =
+      conn
+      |> visit(~p"/")
+      |> fill_in("Enter your secret", with: "authenticate before displaying")
+      |> click_button("Generate links")
+      |> assert_has("#link-row-0:not([hidden])")
+
+    link = element_value(session, "#link-0")
+    id = String.trim_leading(URI.parse(link).path, "/")
+    stored = Repo.get!(Secret, id)
+
+    stored
+    |> Ecto.Changeset.change(encrypted_payload: <<1, 0::232>>)
+    |> Repo.update!()
+
+    session
+    |> visit(link)
+    |> click_button("Reveal")
+    |> assert_has("#reveal-secret-error:not([hidden])")
+    |> assert_has("#reveal-secret-button:disabled")
+    |> refute_has("#secret-output:not([hidden])")
+
+    assert element_value(session, "#secret-text") == ""
+    assert Repo.get(Secret, id) == nil
   end
 
   test "a missing or malformed fragment stays local and leaves the record intact", %{conn: conn} do

@@ -50,13 +50,14 @@ RUN mkdir config
 COPY config/config.exs config/${MIX_ENV}.exs config/
 RUN mix deps.compile
 
-COPY priv priv
-
-COPY lib lib
-
-COPY assets assets
-
+# Local Phoenix packages are available after mix deps.get.
+COPY assets/package.json assets/package-lock.json ./assets/
 RUN npm ci --prefix ./assets
+
+COPY priv priv
+COPY lib lib
+COPY assets assets
+RUN npm run typecheck --prefix ./assets
 
 # Compile the release
 RUN mix compile

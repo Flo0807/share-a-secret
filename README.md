@@ -16,7 +16,7 @@ Client-side encryption protects plaintext from the application server, database,
 
 Tech stack:
 
-- Elixir, Phoenix, LiveView, TailwindCSS, daisyUI, PostgreSQL
+- Elixir, Phoenix, LiveView, TypeScript, TailwindCSS, daisyUI, PostgreSQL
 
 The idea for this project came from https://github.com/Luzifer/ots. I wanted to build something similar using Elixir and Phoenix. If you want to be able to share files as well, check out the linked project.
 
@@ -78,7 +78,17 @@ docker run --name postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgre
 
 Configure credentials in `config/dev.exs`.
 
-Run `mix setup` to install and setup dependencies and database.
+Use the Elixir, Erlang and Node.js versions in `.tool-versions`. Run `mix setup` to install Mix and npm dependencies, prepare PostgreSQL and build the assets.
+
+### TypeScript and tests
+
+The entry point is `assets/js/app.ts`. Esbuild bundles it as `app.js` for Phoenix. The Tailwind plugin in `assets/vendor/heroicons.ts` runs at build time. Node runs the TypeScript tests directly.
+
+Run `mix precommit` for the Elixir suite, strict TypeScript checks, linting, formatting checks and Node tests. To format TypeScript, run `npm run format --prefix assets`.
+
+For the browser suite, install Chromium with `npm exec --prefix assets -- playwright install chromium --only-shell`, then run `mix assets.build` and `mix test --warnings-as-errors --only playwright`.
+
+### Development server
 
 Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`.
 
