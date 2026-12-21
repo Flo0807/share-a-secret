@@ -40,9 +40,9 @@ First you have to create a secret key for the application:
 mix phx.gen.secret
 ```
 
-Copy the output and paste it into the `SECRET_KEY_BASE` environment variable in the `compose.yml` file.
+Set `SECRET_KEY_BASE` in your deployment environment to the generated value. Keep it private and reuse it across restarts. The example refuses to start without it.
 
-Adjust the other environment variables as needed.
+Set `PHX_HOST` to your public hostname. The example expects a TLS reverse proxy on the Compose network that forwards WebSocket upgrades to `app:4000`, overwrites `X-Forwarded-Proto` and `X-Forwarded-For`, and keeps the application port private.
 
 Then you can start the application with:
 
@@ -50,7 +50,7 @@ Then you can start the application with:
 docker compose up
 ```
 
-The first time you start, you will need to run the database migrations before you can use the application. Optionally, if you are not using the default database from your database container, you will also need to create the database.
+Run the database migrations before serving traffic. The client-encryption migration is forward-only. See the [rollout notes](docs/client-encryption.md#legacy-migration) before upgrading an existing deployment. Optionally, if you are not using the default database from your database container, you will also need to create the database.
 
 The following commands need to be run inside the running container. You can do this for example with `docker compose run app <command>` or by entering the container.
 

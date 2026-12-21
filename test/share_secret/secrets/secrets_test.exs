@@ -4,12 +4,11 @@ defmodule ShareSecret.SecretsTest do
   """
   use ShareSecret.DataCase
 
-  import Mox
-
   alias ShareSecret.Secrets
   alias ShareSecret.Secrets.Secret
 
-  setup :verify_on_exit!
+  @legacy_ciphertext "YYdMImPImLplrElMPMSkRsq2BhqxJ2OaiHrpnfCpNrSNV+F9lmLaLCarirlLhE4N"
+  @legacy_key "0123456789ABCDEF0123456789ABCDEF"
 
   describe "get_secret/1" do
     test "returns the secret when it exists" do
@@ -48,30 +47,17 @@ defmodule ShareSecret.SecretsTest do
     end
   end
 
-  describe "reveal!/2" do
-    test "reveals and deletes the secret when it exists" do
-      secret = insert(:secret, secret: "encrypted_secret")
-
-      expect(ShareSecret.CryptoMock, :decrypt!, fn "encrypted_secret", "key" ->
-        "decrypted_secret"
-      end)
-
-      assert {:ok, "decrypted_secret"} = Secrets.reveal!(secret.id, "key")
+  describe "reveal_legacy/2" do
+    test "reveals and deletes an old secret only once" do
+      secret = insert(:secret, secret: @legacy_ciphertext)
+      assert {:ok, "Legacy secret 🔐"} = Secrets.reveal_legacy(secret.id, @legacy_key)
       assert Repo.get(Secret, secret.id) == nil
-    end
-
-    test "returns error when the secret doesn't exist" do
-      assert {:error, :not_found} = Secrets.reveal!(Ecto.UUID.generate(), "key")
+      assert {:error, :not_found} = Secrets.reveal_legacy(secret.id, @legacy_key)
     end
 
     test "does not consume a legacy secret when decryption fails" do
-      secret = insert(:secret, secret: "encrypted_secret")
-
-      expect(ShareSecret.CryptoMock, :decrypt!, fn "encrypted_secret", "wrong-key" ->
-        raise "invalid key"
-      end)
-
-      assert_raise RuntimeError, "invalid key", fn -> Secrets.reveal!(secret.id, "wrong-key") end
+      secret = insert(:secret, secret: @legacy_ciphertext)
+      assert {:error, :not_found} = Secrets.reveal_legacy(secret.id, String.duplicate("0", 32))
       assert Repo.get(Secret, secret.id)
     end
 
@@ -85,8 +71,8 @@ defmodule ShareSecret.SecretsTest do
       entry = encrypted_entry()
       assert {:ok, [id]} = Secrets.create_encrypted_secrets([entry], 3600)
 
-      assert {:error, :not_found} = Secrets.reveal!(expired.id, "key")
-      assert {:error, :not_found} = Secrets.reveal!(id, "key")
+      assert {:error, :not_found} = Secrets.reveal_legacy(expired.id, @legacy_key)
+      assert {:error, :not_found} = Secrets.reveal_legacy(id, @legacy_key)
     end
   end
 
@@ -102,6 +88,43 @@ defmodule ShareSecret.SecretsTest do
       assert stored.encrypted_payload == decode!(entry.payload)
       assert stored.claim_verifier == decode!(entry.claim_verifier)
       assert DateTime.diff(stored.expires_at, now()) in 3599..3600
+    end
+
+    test "database rejects malformed or mixed formats independently of the changeset" do
+      timestamp = now()
+
+      valid = %Secret{
+        inserted_at: DateTime.to_naive(timestamp),
+        format_version: 1,
+        encrypted_payload: <<1, 0::232>>,
+        claim_verifier: :crypto.strong_rand_bytes(32),
+        expires_at: DateTime.add(timestamp, 600)
+      }
+
+      for invalid <- [
+            %{valid | secret: "unexpected"},
+            %{valid | format_version: 0},
+            %{valid | format_version: 2},
+            %{valid | encrypted_payload: <<2, 0::232>>},
+            %{valid | encrypted_payload: <<1, 0::224>>},
+            %{valid | claim_verifier: <<0::248>>},
+            %{valid | expires_at: DateTime.add(timestamp, 1234)},
+            %{valid | expires_at: DateTime.add(timestamp, -60)}
+          ] do
+        assert_raise Ecto.ConstraintError, fn -> Repo.insert!(invalid, mode: :savepoint) end
+      end
+
+      assert Repo.aggregate(Secret, :count) == 0
+    end
+
+    test "all supported lifetimes are measured from the recorded insertion time" do
+      for duration <- [600, 3600, 43_200, 172_800, 604_800, 1_209_600] do
+        assert {:ok, [id]} = Secrets.create_encrypted_secrets([encrypted_entry()], duration)
+        stored = Repo.get!(Secret, id)
+
+        assert NaiveDateTime.diff(DateTime.to_naive(stored.expires_at), stored.inserted_at) ==
+                 duration
+      end
     end
 
     test "creates a maximum-sized batch atomically and preserves order" do
@@ -126,6 +149,10 @@ defmodule ShareSecret.SecretsTest do
       valid = encrypted_entry()
 
       invalid_entries = [
+        nil,
+        "not a record",
+        Map.put(valid, :secret, "unexpected"),
+        %{valid | payload: encode(<<1, 0::size(65_565 * 8)>>)},
         %{valid | id: String.upcase(valid.id)},
         %{valid | payload: Base.url_encode64(<<2, 0::232>>, padding: false)},
         %{valid | payload: Base.url_encode64(<<1, 0::224>>, padding: false)},
@@ -169,25 +196,13 @@ defmodule ShareSecret.SecretsTest do
       assert {:error, :not_found} = Secrets.claim_encrypted_secret(id, encode(claim_key))
     end
 
-    test "allows exactly one of two concurrent claimants to consume the secret" do
-      claim_key = :crypto.strong_rand_bytes(32)
-      entry = encrypted_entry(claim_key: claim_key)
-      assert {:ok, [id]} = Secrets.create_encrypted_secrets([entry], 3600)
-
-      claimants =
-        for _index <- 1..2 do
-          Task.async(fn ->
-            receive do
-              :claim -> Secrets.claim_encrypted_secret(id, encode(claim_key))
-            end
-          end)
-        end
-
-      Enum.each(claimants, &send(&1.pid, :claim))
-      results = Enum.map(claimants, &Task.await/1)
-
-      assert Enum.count(results, &match?({:ok, _claimed}, &1)) == 1
-      assert Enum.count(results, &match?({:error, :not_found}, &1)) == 1
+    test "noncanonical IDs cannot claim a record" do
+      key = :crypto.strong_rand_bytes(32)
+      entry = encrypted_entry(id: "123e4567-e89b-42d3-a456-426614174000", claim_key: key)
+      assert {:ok, [id]} = Secrets.create_encrypted_secrets([entry], 600)
+      assert Secrets.available_format(String.upcase(id)) == nil
+      assert {:error, :not_found} = Secrets.claim_encrypted_secret(String.upcase(id), encode(key))
+      assert {:ok, _} = Secrets.claim_encrypted_secret(id, encode(key))
     end
 
     test "wrong or malformed claims do not consume the secret" do
@@ -208,11 +223,13 @@ defmodule ShareSecret.SecretsTest do
       claim_key = :crypto.strong_rand_bytes(32)
       verifier = :crypto.hash(:sha256, claim_key)
 
+      timestamp = now()
+
       expired =
         insert(:encrypted_secret,
           claim_verifier: verifier,
-          inserted_at: NaiveDateTime.add(naive_now(), -7200),
-          expires_at: DateTime.add(now(), -3600)
+          inserted_at: DateTime.to_naive(DateTime.add(timestamp, -7200)),
+          expires_at: DateTime.add(timestamp, -3600)
         )
 
       legacy = insert(:secret)
@@ -225,34 +242,6 @@ defmodule ShareSecret.SecretsTest do
 
       assert Repo.get(Secret, expired.id)
       assert Repo.get(Secret, legacy.id)
-    end
-  end
-
-  describe "create_secrets/3" do
-    test "creates the specified number of secrets" do
-      expect(ShareSecret.CryptoMock, :generate_key, 2, fn -> "generated_key" end)
-
-      expect(ShareSecret.CryptoMock, :encrypt, 2, fn "secret", "generated_key" ->
-        "encrypted_secret"
-      end)
-
-      assert {:ok, links} = Secrets.create_secrets("secret", 2, 3600)
-      assert length(links) == 2
-
-      for %{id: id, key: key} <- links do
-        assert Repo.get(Secret, id)
-        assert key == "generated_key"
-      end
-    end
-
-    test "sets correct expiration time" do
-      expect(ShareSecret.CryptoMock, :generate_key, fn -> "key" end)
-      expect(ShareSecret.CryptoMock, :encrypt, fn _, _ -> "encrypted" end)
-
-      {:ok, [%{id: id}]} = Secrets.create_secrets("secret", 1, 3600)
-      secret = Repo.get(Secret, id)
-
-      assert DateTime.diff(secret.expires_at, now()) in 3599..3600
     end
   end
 

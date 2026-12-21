@@ -15,13 +15,13 @@ The server can observe record size, creation time, expiration, public ID, creati
 
 This design does not make a hosted web application fully trustless. Whoever controls the JavaScript delivered to a browser can change it to capture plaintext or the fragment root. Browser extensions, clipboard managers, browser history, link previews, and compromised endpoints can also disclose a link or plaintext. Production deployments therefore require HTTPS/HSTS, the checked-in Content Security Policy, no third-party scripts or analytics, pinned dependencies, reviewed builds, and prompt security updates.
 
-The application trusts `X-Forwarded-Proto` only when `TRUST_PROXY_HEADERS=true`. Enable that setting solely behind a trusted proxy which strips client-supplied forwarding headers and prevents direct access to the application port. The LiveView long-poll fallback is disabled so its larger transport body limit cannot bypass the WebSocket frame cap.
+The application trusts `X-Forwarded-Proto` only when `TRUST_PROXY_HEADERS=true`. Enable that setting solely behind a trusted proxy which strips client-supplied forwarding headers and prevents direct access to the application port. The limiter reads the last address in a sanitized `X-Forwarded-For` chain. On Fly.io it uses the penultimate address because [Fly Proxy appends the application address](https://docs.fly.io/networking/request-headers). Missing or invalid addresses fall back to the socket peer. The LiveView long-poll fallback is disabled. Both single frames and fragmented WebSocket messages are capped at 1,000,000 bytes.
 
-Creation is limited per client address and per application instance, with a bounded in-memory limiter, in addition to the ten-record batch and one-megabyte WebSocket limits. Internet-facing deployments should also enforce distributed rate and storage quotas at their trusted edge; an in-process limiter cannot provide a global quota across a cluster or defend against a botnet.
+Each application instance allows up to 50 records per client address per 60-second window, with up to ten records per request. Invalid batches also consume quota. Internet-facing deployments should also enforce distributed rate and storage quotas at their trusted edge; an in-process limiter cannot provide a global quota across a cluster or defend against a botnet.
 
 ## Cryptographic construction
 
-All byte generation uses `crypto.getRandomValues`. All cryptographic operations use the browser's native Web Crypto API.
+The browser generates roots and IVs with `crypto.getRandomValues` and IDs with `crypto.randomUUID`. Encryption and key derivation use the native Web Crypto API.
 
 1. Generate a 32-byte root and a lowercase canonical UUID per link.
 2. Import the root as HKDF key material.
@@ -33,15 +33,15 @@ All byte generation uses `crypto.getRandomValues`. All cryptographic operations 
 8. Encode the envelope as `0x01 || IV || ciphertext || tag`, using canonical unpadded base64url.
 9. Store `SHA-256(claim key)` as the claim verifier.
 
-The maximum UTF-8 plaintext size is 65,536 bytes. A version 1 envelope is therefore 30 to 65,565 bytes. Server and database constraints independently enforce the version byte, lengths, versioned nullability, UUID form, allowed expiration, and maximum batch size.
+The maximum UTF-8 plaintext size is 65,536 bytes. A version 1 envelope is therefore 30 to 65,565 bytes. Both the server and PostgreSQL enforce the version byte and binary lengths. Both also restrict new version 1 records to the six supported lifetimes. PostgreSQL enforces a UUID primary key, version-specific column nullability and a positive lifetime. The application validates canonical UUID and base64url spelling and limits batch size.
 
 The encryption and claim keys are domain-separated. A claim key authorizes only an atomic ciphertext retrieval; it cannot be used as the AES key.
 
 ## Link and request flow
 
-The link is `https://host/<uuid>#v1.<base64url-root>`. The root is never placed in a query parameter, path, form field, LiveView assign, server-rendered markup, or persistent browser storage.
+The link is `https://host/<uuid>#v1.<base64url-root>`. Only the sender’s browser fills the read-only link fields after creation. They are outside the form. The application never puts the root in a query parameter, path, submitted form, LiveView assign, server-rendered markup or persistent browser storage.
 
-Phoenix LiveView normally includes `window.location.href` in its WebSocket join payload. The application therefore captures every fragment into module memory and calls `history.replaceState` before constructing `LiveSocket`. The reveal hook consumes that captured value once. Reloading the scrubbed page loses the root by design.
+Phoenix LiveView normally includes `window.location.href` in its WebSocket join payload. The application therefore captures every fragment into module memory and calls `history.replaceState` before constructing `LiveSocket`. The reveal hook consumes that captured value once. Reopening the complete link in the same tab also scrubs the new fragment before the next reveal. Reloading the scrubbed page loses the root by design.
 
 Creation sends only `{id, payload, claim_verifier}` records plus the selected expiry. The server validates and inserts the whole batch transactionally. Links are assembled in the browser only after acknowledgement.
 
@@ -51,7 +51,9 @@ The consume-before-return policy provides at-most-once delivery. A process crash
 
 ## Legacy migration
 
-Rows created by older releases are version 0. Their links use a query-string key and are decrypted server-side. Version 0 reveal is isolated to a row-locked legacy path and cannot reveal version 1 rows. New creation uses only version 1. Legacy support can be removed after the longest previously supported expiry has elapsed from the production rollout.
+Rows created by older releases are version 0. Their links use a query-string key and are decrypted server-side. Version 0 reveal is isolated to a row-locked legacy path and cannot reveal version 1 rows. New creation uses only version 1. Legacy CBC records have no authentication tag. Invalid padding or invalid UTF-8 aborts the transaction, but this cannot guarantee that an incorrect key will always be detected. Avoid logging query strings at the proxy while legacy links are active.
+
+Run the migration before switching traffic. Keep old instances out of the serving pool once version 1 links can be generated, since they cannot handle the new format. Legacy support can be removed 14 days after the last version 0 writer stops.
 
 The schema migration is intentionally forward-only. Rolling it back after a version 1 row exists would require either deleting active client-encrypted secrets or restoring a server-readable plaintext column, neither of which is a safe automatic operation. Roll application code forward if a deployment must be recovered.
 
@@ -63,7 +65,7 @@ Changes to this protocol must retain tests for:
 - Unicode round trips, size boundaries, wrong roots, changed IDs, tag corruption, and unknown versions;
 - strict canonical base64url and UUID parsing;
 - independent roots and IVs for multiple links;
-- no plaintext or fragment root in outgoing WebSocket frames, HTML, database plaintext columns, or rendered links;
+- no plaintext or fragment root in outgoing WebSocket frames, submitted form fields, server-rendered HTML or database columns for new secrets;
 - fragment removal before the LiveView socket join;
 - wrong-claim preservation and exactly-once claim behavior;
 - expiry, batch rollback, request size limits, database constraints, and legacy isolation;

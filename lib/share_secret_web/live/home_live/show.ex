@@ -41,33 +41,55 @@ defmodule ShareSecretWeb.HomeLive.Show do
   end
 
   defp reveal_legacy(socket, id, key) do
-    try do
-      case Secrets.reveal!(id, key) do
-        {:ok, secret} ->
-          {:noreply, socket |> assign(:error, nil) |> assign(:secret, secret)}
-
-        {:error, :not_found} ->
-          {:noreply, assign_invalid_link(socket)}
-      end
-    rescue
-      _error ->
-        {:noreply,
-         assign(socket, :error, gettext("Error while decrypting the secret. Please try again."))}
+    case Secrets.reveal_legacy(id, key) do
+      {:ok, secret} -> {:noreply, assign(socket, secret: secret, key: nil)}
+      {:error, :not_found} -> {:noreply, assign_invalid_link(socket)}
     end
   end
 
-  defp assign_defaults(socket, %{"id" => id, "key" => key}) do
-    case Secrets.available_format(id) do
-      1 -> assign_client_link(socket, id)
-      0 -> assign_legacy_link(socket, id, key)
-      nil -> assign_invalid_link(socket)
-    end
+  attr :value, :string, default: ""
+
+  defp secret_output(assigns) do
+    ~H"""
+    <.input
+      id="secret-text"
+      name={nil}
+      type="textarea"
+      value={@value}
+      class="textarea textarea-bordered h-[100px] w-full"
+      aria-label={gettext("Revealed secret")}
+      autocomplete="off"
+      spellcheck="false"
+      data-secret-reveal-target="textarea"
+      readonly
+    />
+    <.copy_to_clipboard
+      id="copy-secret"
+      class="btn btn-neutral mt-6"
+      aria-label={gettext("Copy secret")}
+      clipboard_element_id="secret-text"
+    >
+      <:active>
+        <div class="text-success flex items-center space-x-2">
+          <p>{gettext("Copy secret")}</p>
+          <.icon name="hero-clipboard-document-check" />
+        </div>
+      </:active>
+      <:idle>
+        <div class="flex items-center space-x-2">
+          <p>{gettext("Copy secret")}</p>
+          <.icon name="hero-clipboard" />
+        </div>
+      </:idle>
+    </.copy_to_clipboard>
+    """
   end
 
-  defp assign_defaults(socket, %{"id" => id}) do
-    case Secrets.available_format(id) do
-      1 -> assign_client_link(socket, id)
-      _legacy_or_missing -> assign_invalid_link(socket)
+  defp assign_defaults(socket, %{"id" => id} = params) do
+    case {Secrets.available_format(id), params["key"]} do
+      {1, _} -> assign_client_link(socket, id)
+      {0, key} when is_binary(key) and byte_size(key) == 32 -> assign_legacy_link(socket, id, key)
+      _invalid -> assign_invalid_link(socket)
     end
   end
 

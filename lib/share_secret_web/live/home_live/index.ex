@@ -1,10 +1,10 @@
 defmodule ShareSecretWeb.HomeLive.Index do
   use ShareSecretWeb, :live_view
 
-  alias ShareSecret.Secrets
   alias ShareSecret.RateLimiter
+  alias ShareSecret.Secrets
 
-  @max_links 10
+  @max_links Secrets.max_links()
   @expiration_options [
     {ngettext("%{count} minute", "%{count} minutes", 10), 60 * 10},
     {ngettext("%{count} hour", "%{count} hours", 1), 60 * 60},
@@ -42,11 +42,13 @@ defmodule ShareSecretWeb.HomeLive.Index do
       )
       when is_list(entries) and is_integer(expiration) and map_size(params) == 2 do
     with true <- RateLimiter.allow?(socket.assigns.rate_limit_key, rate_limit_cost(entries)),
-         true <- Enum.all?(entries, &valid_entry?/1),
          {:ok, _ids} <- Secrets.create_encrypted_secrets(entries, expiration) do
       {:reply, %{ok: true}, socket}
     else
-      _rate_limited_or_invalid ->
+      false ->
+        {:reply, %{ok: false, reason: "rate_limited"}, socket}
+
+      {:error, :invalid} ->
         {:reply, %{ok: false, reason: "invalid_request"}, socket}
     end
   end
@@ -54,12 +56,6 @@ defmodule ShareSecretWeb.HomeLive.Index do
   def handle_event("create-encrypted-secrets", _params, socket) do
     {:reply, %{ok: false, reason: "invalid_request"}, socket}
   end
-
-  defp valid_entry?(entry) when is_map(entry) do
-    Map.keys(entry) |> Enum.sort() == ["claim_verifier", "id", "payload"]
-  end
-
-  defp valid_entry?(_entry), do: false
 
   defp rate_limit_cost(entries), do: entries |> length() |> max(1) |> min(@max_links)
 
@@ -70,16 +66,12 @@ defmodule ShareSecretWeb.HomeLive.Index do
 
   defp trusted_forwarded_for(socket) do
     if Application.get_env(:share_secret, :trust_proxy_headers, false) do
+      position = Application.get_env(:share_secret, :forwarded_for_position, -1)
+
       socket
       |> get_connect_info(:x_headers)
       |> List.wrap()
-      |> Enum.find_value(fn
-        {"x-forwarded-for", value} ->
-          value |> String.split(",", parts: 2) |> hd() |> String.trim()
-
-        _header ->
-          nil
-      end)
+      |> RateLimiter.forwarded_address(position)
     end
   end
 

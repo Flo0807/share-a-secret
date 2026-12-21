@@ -16,11 +16,6 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.ex
-#, elixir-autogen, elixir-format
-msgid "Error while decrypting the secret. Please try again."
-msgstr ""
-
 #: lib/share_secret_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Expiration"
@@ -144,7 +139,7 @@ msgstr ""
 msgid "Copy %{id}"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/share_secret_web/live/home_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Copy secret"
 msgstr ""
@@ -202,4 +197,34 @@ msgstr ""
 #: lib/share_secret_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Your browser encrypts the secret before sending it. The server stores only ciphertext, while the decryption key stays in the link fragment and is used only in the recipient's browser."
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Revealed secret"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Revealing deletes the secret immediately. If the connection fails, you may lose it. Keep the original link until you are ready."
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "The secret must be at most 65,536 bytes in UTF-8."
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Open this page over HTTPS in a browser with Web Crypto support."
+msgstr ""
+
+#: lib/share_secret_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Secret link %{id}"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Too many links created. Wait a minute before trying again."
 msgstr ""

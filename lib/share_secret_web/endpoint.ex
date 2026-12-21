@@ -1,6 +1,13 @@
 defmodule ShareSecretWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :share_secret
 
+  # Plug.SSL is compiled into the endpoint, but proxy trust is deployment-specific.
+  def ssl_rewrites do
+    if Application.get_env(:share_secret, :trust_proxy_headers, false),
+      do: [:x_forwarded_proto],
+      else: []
+  end
+
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.

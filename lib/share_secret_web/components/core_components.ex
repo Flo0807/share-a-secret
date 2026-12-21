@@ -176,7 +176,6 @@ defmodule ShareSecretWeb.CoreComponents do
   Renders a secret link with a copy button.
   """
   attr :id, :string, required: true, doc: "unique id for the link"
-  attr :link, :string, required: true, doc: "the link"
   attr :class, :string, default: nil, doc: "extra class to be added to the link"
   attr :rest, :global, doc: "additional attributes for the link input"
 
@@ -187,7 +186,9 @@ defmodule ShareSecretWeb.CoreComponents do
         id={@id}
         type="text"
         class="input input-bordered w-full"
-        value={@link}
+        aria-label={gettext("Secret link %{id}", %{id: @id})}
+        autocomplete="off"
+        spellcheck="false"
         readonly
         {@rest}
       />

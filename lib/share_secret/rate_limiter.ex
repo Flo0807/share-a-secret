@@ -16,6 +16,19 @@ defmodule ShareSecret.RateLimiter do
     GenServer.call(__MODULE__, {:allow, client_key, secret_count})
   end
 
+  # Count from the trusted end of the chain and normalize IPv6 spelling.
+  def forwarded_address(headers, position) do
+    addresses =
+      for {"x-forwarded-for", value} <- headers, ip <- String.split(value, ","), do: ip
+
+    with ip when is_binary(ip) <- Enum.at(addresses, position),
+         {:ok, address} <- :inet.parse_strict_address(String.to_charlist(String.trim(ip))) do
+      address
+    else
+      _invalid -> nil
+    end
+  end
+
   @impl GenServer
   def init(state) do
     schedule_cleanup()

@@ -26,12 +26,12 @@ import { hooks as colocatedHooks } from 'phoenix-colocated/share_secret'
 import topbar from 'topbar'
 import { themeChange } from 'theme-change'
 import * as Hooks from './hooks/index'
-import { captureSecretFragment } from './secretFragment'
+import { watchSecretFragments } from './secretFragment'
 
 // LiveView includes window.location.href in its socket join payload. Capture and
 // remove every fragment before constructing LiveSocket so secret roots never
 // cross the network, even when a fragment is malformed.
-captureSecretFragment()
+watchSecretFragments()
 
 // The script is deferred, so the server-rendered theme controls are already in
 // the DOM. theme-change v3 can be initialized repeatedly and only binds each

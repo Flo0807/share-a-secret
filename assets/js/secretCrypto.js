@@ -1,5 +1,5 @@
 const encoder = new TextEncoder()
-const decoder = new TextDecoder('utf-8', { fatal: true })
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
 export const PROTOCOL_VERSION = 1
 export const ROOT_BYTES = 32
@@ -69,6 +69,10 @@ export function randomIv () {
 }
 
 export function parseRootFragment (fragment) {
+  // One optional '#', the 'v1.' prefix and an unpadded 32-byte root.
+  if (typeof fragment !== 'string' || fragment.length > 4 + Math.ceil(ROOT_BYTES * 8 / 6)) {
+    throw new Error('invalid secret fragment')
+  }
   const value = fragment.startsWith('#') ? fragment.slice(1) : fragment
   const parts = value.split('.')
 
@@ -84,7 +88,16 @@ export function buildSecretUrl (origin, id, root) {
   const rootBytes = normalizeRoot(root)
   const url = new URL(`/${id}`, origin)
   url.hash = `v${PROTOCOL_VERSION}.${base64UrlEncode(rootBytes)}`
+  rootBytes.fill(0)
   return url.toString()
+}
+
+export function secretTooLarge (value) {
+  if (value.length > MAX_SECRET_BYTES) return true
+  const bytes = encoder.encode(value)
+  const tooLarge = bytes.length > MAX_SECRET_BYTES
+  bytes.fill(0)
+  return tooLarge
 }
 
 export async function createEncryptedSecret (secret, options = {}) {
@@ -100,13 +113,15 @@ export async function createEncryptedSecret (secret, options = {}) {
   }
 
   const id = options.id || crypto.randomUUID()
-  const root = normalizeRoot(options.root || randomRoot())
+  const root = options.root ? normalizeRoot(options.root) : randomRoot()
   const iv = normalizeIv(options.iv || randomIv())
 
   assertSecretId(id)
 
   try {
-    const { encryptionKey, claimKey } = await deriveKeys(root, id)
+    const material = await importRoot(root)
+    const encryptionKey = await deriveEncryptionKey(material, id)
+    const claimKey = await deriveClaimBytes(material, id)
     try {
       const ciphertext = new Uint8Array(await crypto.subtle.encrypt({
         name: 'AES-GCM',
@@ -127,6 +142,7 @@ export async function createEncryptedSecret (secret, options = {}) {
       claimKey.fill(0)
     }
   } finally {
+    root.fill(0)
     plaintext.fill(0)
   }
 }
@@ -136,7 +152,7 @@ export async function deriveClaimKey (id, root) {
   const rootBytes = normalizeRoot(root)
 
   try {
-    const { claimKey } = await deriveKeys(rootBytes, id)
+    const claimKey = await deriveClaimBytes(await importRoot(rootBytes), id)
     try {
       return base64UrlEncode(claimKey)
     } finally {
@@ -158,7 +174,7 @@ export async function decryptEncryptedSecret (id, encodedEnvelope, root) {
     envelope = base64UrlDecode(encodedEnvelope)
 
     if (
-      envelope.length < 1 + IV_BYTES + TAG_BYTES ||
+      envelope.length <= 1 + IV_BYTES + TAG_BYTES ||
       envelope.length > MAX_ENVELOPE_BYTES ||
       envelope[0] !== PROTOCOL_VERSION
     ) {
@@ -167,7 +183,7 @@ export async function decryptEncryptedSecret (id, encodedEnvelope, root) {
 
     iv = envelope.slice(1, 1 + IV_BYTES)
     ciphertext = envelope.slice(1 + IV_BYTES)
-    const { encryptionKey } = await deriveKeys(rootBytes, id)
+    const encryptionKey = await deriveEncryptionKey(await importRoot(rootBytes), id)
     const plaintext = new Uint8Array(await crypto.subtle.decrypt({
       name: 'AES-GCM',
       iv,
@@ -192,26 +208,22 @@ export function clearBytes (bytes) {
   if (bytes instanceof Uint8Array) bytes.fill(0)
 }
 
-async function deriveKeys (root, id) {
-  const keyMaterial = await crypto.subtle.importKey('raw', root, 'HKDF', false, ['deriveKey', 'deriveBits'])
-  const salt = encoder.encode(id)
+function importRoot (root) {
+  return crypto.subtle.importKey('raw', root, 'HKDF', false, ['deriveKey', 'deriveBits'])
+}
 
-  const [encryptionKey, claimBits] = await Promise.all([
-    crypto.subtle.deriveKey({
-      name: 'HKDF',
-      hash: 'SHA-256',
-      salt,
-      info: encryptionInfo
-    }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
-    crypto.subtle.deriveBits({
-      name: 'HKDF',
-      hash: 'SHA-256',
-      salt,
-      info: claimInfo
-    }, keyMaterial, ROOT_BYTES * 8)
-  ])
+function keyParams (id, info) {
+  return { name: 'HKDF', hash: 'SHA-256', salt: encoder.encode(id), info }
+}
 
-  return { encryptionKey, claimKey: new Uint8Array(claimBits) }
+function deriveEncryptionKey (material, id) {
+  return crypto.subtle.deriveKey(keyParams(id, encryptionInfo), material,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+
+async function deriveClaimBytes (material, id) {
+  const bits = await crypto.subtle.deriveBits(keyParams(id, claimInfo), material, ROOT_BYTES * 8)
+  return new Uint8Array(bits)
 }
 
 function additionalData (id) {

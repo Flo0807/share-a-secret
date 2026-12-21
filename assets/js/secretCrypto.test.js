@@ -10,7 +10,9 @@ import {
   createEncryptedSecret,
   decryptEncryptedSecret,
   deriveClaimKey,
-  parseRootFragment
+  parseRootFragment,
+  secretTooLarge,
+  validSecretId
 } from './secretCrypto.js'
 
 const id = '123e4567-e89b-42d3-a456-426614174000'
@@ -46,7 +48,7 @@ describe('v1 encryption protocol', () => {
   })
 
   it('round trips Unicode and control characters', async () => {
-    const secret = 'emoji: 🔐\nNUL:\u0000\r\n日本語'
+    const secret = '\uFEFFemoji: 🔐\nNUL:\u0000\r\n日本語'
     const encrypted = await createEncryptedSecret(secret)
 
     assert.equal(await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root), secret)
@@ -73,6 +75,30 @@ describe('v1 encryption protocol', () => {
   it('enforces the plaintext byte limit', async () => {
     await assert.rejects(createEncryptedSecret('a'.repeat(MAX_SECRET_BYTES + 1)), /invalid secret length/)
     await assert.rejects(createEncryptedSecret(''), /invalid secret length/)
+  })
+
+  it('accepts 64 KiB of UTF-8 and rejects another byte', async () => {
+    const secret = '🔐'.repeat(MAX_SECRET_BYTES / 4)
+    assert.equal(secretTooLarge(secret), false)
+    assert.equal(secretTooLarge(secret + 'a'), true)
+    const encrypted = await createEncryptedSecret(secret)
+    assert.equal(await decryptEncryptedSecret(encrypted.id, encrypted.payload, encrypted.root), secret)
+    await assert.rejects(createEncryptedSecret(secret + 'a'), /invalid secret length/)
+  })
+
+  it('rejects unknown envelope versions and empty or oversized envelopes', async () => {
+    for (const [version, size] of [[2, 30], [1, 29], [1, 65566]]) {
+      const envelope = new Uint8Array(size)
+      envelope[0] = version
+      await assert.rejects(decryptEncryptedSecret(id, base64UrlEncode(envelope), root), /invalid encrypted envelope/)
+    }
+  })
+
+  it('requires canonical lowercase UUIDs', () => {
+    assert.equal(validSecretId(id), true)
+    for (const invalid of [id.toUpperCase(), id + '\n', id.replaceAll('-', ''), null]) {
+      assert.equal(validSecretId(invalid), false)
+    }
   })
 
   it('uses independent roots, IVs, and ciphertexts for each link', async () => {

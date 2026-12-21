@@ -1,4 +1,4 @@
-<Layouts.app>
+<Layouts.app flash={@flash}>
   <div id="create-secret-root" phx-hook="SecretCreate" phx-update="ignore">
     <.form
       for={@form}
@@ -15,7 +15,11 @@
         type="textarea"
         field={@form[:secret]}
         placeholder={gettext("Secret...")}
-        maxlength="65536"
+        name={nil}
+        autocomplete="off"
+        spellcheck="false"
+        autocapitalize="off"
+        data-size-error={gettext("The secret must be at most 65,536 bytes in UTF-8.")}
         required
         disabled
         data-secret-create-target="secret"
@@ -50,7 +54,7 @@
       <button
         id="create-secret-submit"
         class="btn btn-primary mt-4 self-start"
-        type="button"
+        type="submit"
         disabled
         data-secret-create-target="submit"
       >
@@ -65,9 +69,14 @@
 
       <.alert
         id="create-secret-error"
+        role="alert"
         class="mt-4"
         type={:error}
         text={gettext("Unable to create the secret securely. Please try again.")}
+        data-unsupported={
+          gettext("Open this page over HTTPS in a browser with Web Crypto support.")
+        }
+        data-rate-limited={gettext("Too many links created. Wait a minute before trying again.")}
         data-secret-create-target="error"
         hidden
       />
@@ -103,7 +112,7 @@
         data-secret-create-link-row={index}
         hidden
       >
-        <.secret_link id={"link-#{index}"} link="" data-secret-create-link={index} />
+        <.secret_link id={"link-#{index}"} data-secret-create-link={index} />
       </div>
     </section>
   </div>

@@ -30,7 +30,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
 
     assert uri.query == nil
     assert String.starts_with?(uri.fragment, "v1.")
-    refute_frames_contain(session, [secret_text, root])
+    refute_frames_contain(session, [secret_text, root], "create-encrypted-secrets")
 
     stored = Repo.get!(Secret, id)
     assert stored.format_version == 1
@@ -52,7 +52,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       |> assert_has("#secret-output:not([hidden])")
 
     assert element_value(session, "#secret-text") == secret_text
-    refute_frames_contain(session, [secret_text, root])
+    refute_frames_contain(session, [secret_text, root], "claim-encrypted-secret")
     assert Repo.get(Secret, id) == nil
 
     session
@@ -99,7 +99,10 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       |> assert_has("#link-row-0:not([hidden])")
 
     valid_link = element_value(session, "#link-0")
-    wrong_link = replace_last_character(valid_link)
+    %URI{fragment: "v1." <> root} = uri = URI.parse(valid_link)
+    <<first, tail::binary>> = root
+    replacement = if first == ?A, do: ?B, else: ?A
+    wrong_link = URI.to_string(%{uri | fragment: "v1." <> <<replacement>> <> tail})
 
     session
     |> visit(wrong_link)
@@ -109,12 +112,94 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
 
     session =
       session
-      |> visit(~p"/")
       |> visit(valid_link)
+      |> assert_has("#reveal-secret-button:enabled")
       |> click_button("Reveal")
       |> assert_has("#secret-output:not([hidden])")
 
     assert element_value(session, "#secret-text") == "tamper-resistant"
+  end
+
+  test "a missing or malformed fragment stays local and leaves the record intact", %{conn: conn} do
+    install_websocket_recorder(conn)
+
+    session =
+      conn
+      |> visit(~p"/")
+      |> fill_in("Enter your secret", with: "still available")
+      |> click_button("Generate links")
+      |> assert_has("#link-row-0:not([hidden])")
+
+    uri = URI.parse(element_value(session, "#link-0"))
+    id = String.trim_leading(uri.path, "/")
+
+    for fragment <- ["v2.invalid-root", nil] do
+      session
+      |> visit(~p"/")
+      |> visit(URI.to_string(%{uri | fragment: fragment}))
+      |> assert_has("#reveal-secret-error:not([hidden])")
+      |> assert_has("#reveal-secret-button:disabled")
+
+      assert evaluate_js(session, "window.location.hash") == ""
+      refute_frames_contain(session, ["invalid-root", "claim-encrypted-secret"])
+      assert Repo.get(Secret, id)
+    end
+  end
+
+  test "rejects oversized UTF-8 input without truncation and accepts a full batch", %{conn: conn} do
+    install_websocket_recorder(conn)
+    text = String.duplicate("🔐", 16_384)
+    oversized = text <> "x"
+
+    session =
+      conn
+      |> visit(~p"/")
+      |> fill_in("Enter your secret", with: oversized)
+      |> click_button("Generate links")
+      |> assert_has("#secret-input:invalid")
+
+    assert element_value(session, "#secret-input") == oversized
+
+    refute evaluate_js(
+             session,
+             "Array.from(new FormData(document.querySelector('#create-secret-form')).values()).includes(document.querySelector('#secret-input').value)"
+           )
+
+    refute_frames_contain(session, ["create-encrypted-secrets", "🔐"])
+
+    session =
+      session
+      |> fill_in("Enter your secret", with: text)
+      |> fill_in("Number of links", with: "10")
+      |> click_button("Generate links")
+      |> assert_has("#link-row-9:not([hidden])")
+
+    assert element_value(session, "#secret-input") == ""
+    refute_frames_contain(session, ["🔐"], "create-encrypted-secrets")
+    assert Repo.aggregate(Secret, :count) == 10
+
+    link = element_value(session, "#link-9")
+
+    session
+    |> visit(link)
+    |> click_button("Reveal")
+    |> assert_has("#secret-output:not([hidden])")
+
+    assert element_value(session, "#secret-text") == text
+  end
+
+  test "without Web Crypto the form stays disabled", %{conn: conn} do
+    {:ok, _} =
+      BrowserContext.add_init_script(conn.context_id,
+        source: "Object.defineProperty(window.crypto, 'subtle', {value: undefined})",
+        timeout: @timeout
+      )
+
+    conn
+    |> visit(~p"/")
+    |> assert_has("#create-secret-error:not([hidden])")
+    |> assert_has("#secret-input:disabled")
+    |> assert_has("#create-secret-submit:disabled")
   end
 
   test "native validation prevents empty or out-of-range creation", %{conn: conn} do
@@ -192,8 +277,10 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
     conn
   end
 
-  defp refute_frames_contain(session, secrets) do
+  defp refute_frames_contain(session, secrets, expected_event \\ "phx_join") do
     frames = evaluate_js(session, "window.__sentWebSocketFrames || []")
+
+    assert Enum.any?(frames, &String.contains?(&1, expected_event))
 
     for secret <- secrets do
       refute Enum.any?(frames, &String.contains?(&1, secret))
@@ -207,10 +294,5 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
   defp evaluate_js(session, expression) do
     {:ok, value} = Frame.evaluate(session.frame_id, expression: expression, timeout: @timeout)
     value
-  end
-
-  defp replace_last_character(value) do
-    replacement = if String.ends_with?(value, "A"), do: "B", else: "A"
-    String.slice(value, 0, byte_size(value) - 1) <> replacement
   end
 end

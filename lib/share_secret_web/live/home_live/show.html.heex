@@ -1,4 +1,4 @@
-<Layouts.app>
+<Layouts.app flash={@flash}>
   <h1 class="text-3xl">
     {gettext("Reveal a secret")}
   </h1>
@@ -18,7 +18,7 @@
       type={:info}
       text={
         gettext(
-          "Once you have revealed the secret, you will no longer be able to access it using this URL."
+          "Revealing deletes the secret immediately. If the connection fails, you may lose it. Keep the original link until you are ready."
         )
       }
       data-secret-reveal-target="notice"
@@ -27,6 +27,7 @@
 
     <.alert
       id="reveal-secret-error"
+      role="alert"
       type={:error}
       text={
         gettext(
@@ -55,33 +56,7 @@
       </button>
 
       <div id="secret-output" data-secret-reveal-target="output" hidden>
-        <textarea
-          id="secret-text"
-          phx-hook="DynamicTextArea"
-          class="textarea textarea-bordered h-[100px] w-full"
-          data-min-height={100}
-          data-secret-reveal-target="textarea"
-          readonly
-        ></textarea>
-        <.copy_to_clipboard
-          id="copy-secret"
-          class="btn btn-neutral mt-6"
-          aria-label={gettext("Copy secret")}
-          clipboard_element_id="secret-text"
-        >
-          <:active>
-            <div class="text-success flex items-center space-x-2">
-              <p>{gettext("Copy secret")}</p>
-              <.icon name="hero-clipboard-document-check" />
-            </div>
-          </:active>
-          <:idle>
-            <div class="flex items-center space-x-2">
-              <p>{gettext("Copy secret")}</p>
-              <.icon name="hero-clipboard" />
-            </div>
-          </:idle>
-        </.copy_to_clipboard>
+        <.secret_output />
       </div>
 
       <noscript>
@@ -105,34 +80,7 @@
     />
 
     <div class="mt-6">
-      <textarea
-        :if={@secret}
-        id="secret-text"
-        phx-hook="DynamicTextArea"
-        class="textarea textarea-bordered h-[100px] w-full"
-        data-min-height={100}
-        readonly
-      ><%= @secret %></textarea>
-      <.copy_to_clipboard
-        :if={@secret}
-        id="copy-secret"
-        class="btn btn-neutral mt-6"
-        aria-label={gettext("Copy secret")}
-        clipboard_element_id="secret-text"
-      >
-        <:active>
-          <div class="text-success flex items-center space-x-2">
-            <p>{gettext("Copy secret")}</p>
-            <.icon name="hero-clipboard-document-check" />
-          </div>
-        </:active>
-        <:idle>
-          <div class="flex items-center space-x-2">
-            <p>{gettext("Copy secret")}</p>
-            <.icon name="hero-clipboard" />
-          </div>
-        </:idle>
-      </.copy_to_clipboard>
+      <.secret_output :if={@secret} value={@secret} />
 
       <button
         :if={!@secret}

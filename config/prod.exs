@@ -6,6 +6,7 @@ import Config
 # which you should run after static files are built and
 # before starting your production server.
 config :share_secret, ShareSecretWeb.Endpoint,
+  force_ssl: [hsts: true, exclude: [], rewrite_on: {ShareSecretWeb.Endpoint, :ssl_rewrites, []}],
   cache_static_manifest: "priv/static/cache_manifest.json"
 
 # Do not print debug messages in production

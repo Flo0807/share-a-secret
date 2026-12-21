@@ -4,8 +4,9 @@ defmodule ShareSecret.Secrets do
   """
 
   import Ecto.Query, warn: false
-  alias ShareSecret.Repo
 
+  alias ShareSecret.Crypto
+  alias ShareSecret.Repo
   alias ShareSecret.Secrets.Secret
 
   @max_links 10
@@ -22,12 +23,7 @@ defmodule ShareSecret.Secrets do
     60 * 60 * 24 * 14
   ]
 
-  @doc """
-  Returns the crypto implementation.
-  """
-  def crypto_impl do
-    Application.get_env(:share_secret, :crypto, ShareSecret.Crypto)
-  end
+  def max_links, do: @max_links
 
   @doc """
   Gets a single secret by id.
@@ -39,19 +35,7 @@ defmodule ShareSecret.Secrets do
   @doc """
   Checks if a secret exists.
   """
-  def exists?(id) do
-    if uuid?(id) do
-      Secret
-      |> where(
-        [secret],
-        secret.id == ^id and
-          secret.expires_at > fragment("timezone('UTC', CURRENT_TIMESTAMP)")
-      )
-      |> Repo.exists?()
-    else
-      false
-    end
-  end
+  def exists?(id), do: not is_nil(available_format(id))
 
   @doc """
   Returns the format of an unexpired secret without exposing its contents.
@@ -70,13 +54,11 @@ defmodule ShareSecret.Secrets do
   end
 
   @doc """
-  Reveals a secret.
+  Reveals a legacy record only after successfully decoding its text.
   """
-  def reveal!(id, key) do
+  def reveal_legacy(id, key) do
     if uuid?(id) do
-      id
-      |> reveal_legacy_transaction(key)
-      |> unwrap_transaction()
+      Repo.transact(fn -> reveal_locked_legacy(id, key) end)
     else
       {:error, :not_found}
     end
@@ -133,45 +115,6 @@ defmodule ShareSecret.Secrets do
   end
 
   @doc """
-  Creates secrets.
-  """
-  def create_secrets(secret, link_count, expiration) do
-    links =
-      for _ <- 1..link_count do
-        id = Ecto.UUID.generate()
-        key = crypto_impl().generate_key()
-        secret_encrypted = crypto_impl().encrypt(secret, key)
-        expires_at = add_seconds_to_datetime(expiration)
-
-        schema = %Secret{id: id, secret: secret_encrypted, expires_at: expires_at}
-
-        %{id: id, key: key, schema: schema}
-      end
-
-    result =
-      Repo.transaction(fn ->
-        for %{schema: schema} <- links do
-          schema
-          |> Repo.insert!()
-        end
-      end)
-
-    case result do
-      {:ok, _list} ->
-        links =
-          links
-          |> Enum.map(fn %{id: id, key: key} ->
-            %{id: id, key: key}
-          end)
-
-        {:ok, links}
-
-      _error ->
-        :error
-    end
-  end
-
-  @doc """
   Deletes expired secrets.
   """
   def delete_expired_secrets do
@@ -180,17 +123,35 @@ defmodule ShareSecret.Secrets do
     |> Repo.delete_all()
   end
 
-  defp add_seconds_to_datetime(seconds) do
-    now()
-    |> DateTime.add(seconds, :second)
+  defp reveal_locked_legacy(id, key) do
+    query =
+      from secret in Secret,
+        where:
+          secret.id == ^id and secret.format_version == 0 and
+            secret.expires_at > fragment("timezone('UTC', CURRENT_TIMESTAMP)"),
+        lock: "FOR UPDATE"
+
+    with %Secret{} = item <- Repo.one(query),
+         {:ok, plaintext} <- Crypto.decrypt_legacy(item.secret, key) do
+      Repo.delete!(item)
+      {:ok, plaintext}
+    else
+      _invalid -> {:error, :not_found}
+    end
   end
 
   defp encrypted_changesets(entries, expiration) do
-    expires_at = add_seconds_to_datetime(expiration)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    secret = %Secret{
+      format_version: 1,
+      inserted_at: DateTime.to_naive(now),
+      expires_at: DateTime.add(now, expiration, :second)
+    }
 
     entries
     |> Enum.reduce_while({:ok, []}, fn entry, {:ok, changesets} ->
-      case encrypted_changeset(entry, expires_at) do
+      case encrypted_changeset(entry, secret) do
         {:ok, changeset} -> {:cont, {:ok, [changeset | changesets]}}
         {:error, :invalid} -> {:halt, {:error, :invalid}}
       end
@@ -201,14 +162,12 @@ defmodule ShareSecret.Secrets do
     end
   end
 
-  defp encrypted_changeset(entry, expires_at) do
+  defp encrypted_changeset(entry, secret) when is_map(entry) and map_size(entry) == 3 do
     with {:ok, id} <- entry |> fetch_value("id", :id) |> cast_uuid(),
          {:ok, payload} <- entry |> fetch_value("payload", :payload) |> decode_envelope(),
          {:ok, claim_verifier} <-
            entry |> fetch_value("claim_verifier", :claim_verifier) |> decode_canonical(32) do
-      secret = %Secret{id: id, format_version: 1, expires_at: expires_at}
-
-      secret
+      %{secret | id: id}
       |> Secret.encrypted_changeset(%{
         encrypted_payload: payload,
         claim_verifier: claim_verifier
@@ -219,6 +178,8 @@ defmodule ShareSecret.Secrets do
     end
   end
 
+  defp encrypted_changeset(_entry, _secret), do: {:error, :invalid}
+
   defp valid_changeset(%{valid?: true} = changeset), do: {:ok, changeset}
   defp valid_changeset(_changeset), do: {:error, :invalid}
 
@@ -228,7 +189,7 @@ defmodule ShareSecret.Secrets do
     |> Enum.reduce(Ecto.Multi.new(), fn {changeset, index}, multi ->
       Ecto.Multi.insert(multi, {:secret, index}, changeset)
     end)
-    |> Repo.transaction()
+    |> Repo.transact()
     |> encrypted_transaction_result(length(changesets))
   end
 
@@ -244,30 +205,6 @@ defmodule ShareSecret.Secrets do
   defp encrypted_transaction_result({:error, _operation, _reason, _changes}, _count) do
     {:error, :invalid}
   end
-
-  defp reveal_legacy_transaction(id, key) do
-    Repo.transaction(fn ->
-      query =
-        from secret in Secret,
-          where:
-            secret.id == ^id and secret.format_version == 0 and
-              secret.expires_at > fragment("timezone('UTC', CURRENT_TIMESTAMP)"),
-          lock: "FOR UPDATE"
-
-      reveal_locked_legacy(Repo.one(query), key)
-    end)
-  end
-
-  defp reveal_locked_legacy(%{secret: encrypted_secret} = item, key) do
-    plaintext = crypto_impl().decrypt!(encrypted_secret, key)
-    Repo.delete!(item)
-    {:ok, plaintext}
-  end
-
-  defp reveal_locked_legacy(nil, _key), do: {:error, :not_found}
-
-  defp unwrap_transaction({:ok, result}), do: result
-  defp unwrap_transaction({:error, reason}), do: {:error, reason}
 
   defp decode_envelope(value) do
     with true <- is_binary(value) and byte_size(value) <= @maximum_encoded_envelope_bytes,
@@ -331,9 +268,7 @@ defmodule ShareSecret.Secrets do
 
   defp cast_uuid(_id), do: :error
 
-  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
-
   defp uuid?(id) do
-    match?({:ok, _}, Ecto.UUID.dump(id))
+    match?({:ok, _}, cast_uuid(id))
   end
 end

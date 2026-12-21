@@ -17,19 +17,10 @@ defmodule ShareSecret.Secrets.Secret do
     timestamps updated_at: false
   end
 
-  @required_fields ~w(secret expires_at)a
-
-  @doc false
-  def changeset(secret, attrs) do
-    secret
-    |> cast(attrs, @required_fields)
-    |> validate_required(@required_fields)
-  end
-
   @doc false
   def encrypted_changeset(secret, attrs) do
     secret
-    |> cast(attrs, [:encrypted_payload, :claim_verifier])
+    |> cast(attrs, [:encrypted_payload, :claim_verifier], empty_values: [])
     |> validate_required([
       :id,
       :format_version,
@@ -44,6 +35,7 @@ defmodule ShareSecret.Secrets.Secret do
     |> check_constraint(:format_version, name: :secrets_versioned_columns)
     |> check_constraint(:encrypted_payload, name: :secrets_v1_envelope)
     |> check_constraint(:expires_at, name: :secrets_positive_lifetime)
+    |> check_constraint(:expires_at, name: :secrets_v1_lifetime)
   end
 
   defp validate_binary_size(changeset, field, minimum, maximum) do

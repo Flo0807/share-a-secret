@@ -15,11 +15,24 @@ export default {
     this.error = this.el.querySelector('[data-secret-reveal-target="error"]')
     this.output = this.el.querySelector('[data-secret-reveal-target="output"]')
     this.textarea = this.el.querySelector('[data-secret-reveal-target="textarea"]')
+    this.onFragment = () => this.readFragment()
+    window.addEventListener('share-secret:fragment', this.onFragment)
     this.onClick = () => this.reveal()
     this.button.addEventListener('click', this.onClick)
 
+    this.readFragment()
+  },
+
+  readFragment () {
+    const fragment = takeSecretFragment()
+    if (!this.output.hidden || !this.loading.hidden) return
+
+    clearBytes(this.root)
+    this.root = null
+    this.button.disabled = true
     try {
-      this.root = parseRootFragment(takeSecretFragment() || '')
+      if (!window.isSecureContext || !window.crypto?.subtle) throw new Error('Web Crypto unavailable')
+      this.root = parseRootFragment(fragment)
       this.showNotice()
       this.button.disabled = false
     } catch (_error) {
@@ -28,6 +41,7 @@ export default {
   },
 
   destroyed () {
+    window.removeEventListener('share-secret:fragment', this.onFragment)
     this.button.removeEventListener('click', this.onClick)
     clearBytes(this.root)
   },
@@ -47,20 +61,21 @@ export default {
 
       const secret = await decryptEncryptedSecret(id, reply.payload, this.root)
       this.textarea.value = secret
-      this.textarea.dispatchEvent(new Event('input', { bubbles: true }))
       this.button.hidden = true
       this.output.hidden = false
-      clearBytes(this.root)
-      this.root = null
+      this.notice.hidden = true
+      this.textarea.dispatchEvent(new Event('input', { bubbles: true }))
     } catch (_error) {
       this.showError()
     } finally {
+      clearBytes(this.root)
+      this.root = null
       this.setLoading(false)
     }
   },
 
   setLoading (loading) {
-    this.button.disabled = loading
+    this.button.disabled = loading || !this.root
     this.loading.hidden = !loading
   },
 
