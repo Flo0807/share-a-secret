@@ -1,8 +1,11 @@
 {
   "scripts": {
-    "lint:standard": "standard",
-    "format:standard": "standard --fix"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings js vendor && oxfmt --check js vendor",
+    "format": "oxfmt --write js vendor",
+    "test": "node --test js/*.test.ts"
   },
+  "type": "module",
   "dependencies": {
     "phoenix": "../deps/phoenix",
     "phoenix_html": "../deps/phoenix_html",
@@ -11,8 +14,14 @@
     "topbar": "^3.0.0"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "4.3.0",
+    "@types/node": "24.19.5",
+    "@types/phoenix": "1.6.8",
     "daisyui": "5.8.3",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "playwright": "1.66.1",
-    "standard": "17.1.2"
+    "tailwindcss": "4.3.0",
+    "typescript": "7.1.2"
   }
 }

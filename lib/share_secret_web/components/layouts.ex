@@ -13,6 +13,7 @@ defmodule ShareSecretWeb.Layouts do
       </Layouts.app>
 
   """
+  attr :flash, :map, required: true
   slot :inner_block, required: true
 
   def app(assigns) do
