@@ -16,7 +16,7 @@ Client-side encryption protects plaintext from the application server, database,
 
 Tech stack:
 
-- Elixir, Phoenix, LiveView, TypeScript, TailwindCSS, daisyUI, PostgreSQL
+- Elixir, Phoenix, LiveView, TypeScript, Tailwind CSS, PostgreSQL
 
 The idea for this project came from https://github.com/Luzifer/ots. I wanted to build something similar using Elixir and Phoenix. If you want to be able to share files as well, check out the linked project.
 
@@ -92,4 +92,4 @@ For the browser suite, install Chromium with `npm exec --prefix assets -- playwr
 
 Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+Open [localhost:4000](http://localhost:4000/) to use the self-hosted app.

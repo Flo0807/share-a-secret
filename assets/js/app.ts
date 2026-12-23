@@ -10,6 +10,7 @@ import { watchSecretFragments } from './secretFragment.ts'
 // LiveView includes window.location.href in its join payload. Scrub even
 // malformed fragments before LiveSocket can capture the URL.
 watchSecretFragments()
+
 themeChange(false)
 
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
@@ -27,12 +28,6 @@ window.addEventListener('phx:page-loading-stop', () => {
   themeChange(false)
 })
 
-function updateAppHeight() {
-  document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`)
-}
-
-window.addEventListener('resize', updateAppHeight)
-updateAppHeight()
 liveSocket.connect()
 
 if (process.env.NODE_ENV === 'development') {
