@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html
+  lang="en"
+  class="scheme-light-dark data-[theme=dark]:scheme-dark data-[theme=light]:scheme-light motion-safe:scroll-smooth"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +17,7 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-  <body class="app-shell antialiased">
+  <body class={["min-h-svh bg-canvas text-ink antialiased has-[dialog[open]]:overflow-hidden", "[--frame:min(91%,600px)] [--app-top:clamp(24px,11svh,128px)] max-[601px]:[--app-top:20px]"]}>
     {@inner_content}
   </body>
 </html>

@@ -1,33 +1,34 @@
 <Layouts.app flash={@flash} page={:home}>
   <section>
-    <div id="product-home" class="page-width">
+    <div id="product-home" class="w-(--frame) mx-auto">
       <div
         id="create-secret-root"
-        class="paper-panel"
+        class={[panel_classes(), "group/create"]}
         phx-hook="SecretCreate"
         phx-update="ignore"
       >
         <.form for={@form} id="create-secret-form" data-secret-create-target="form">
           <div class="flex items-center justify-between gap-2">
-            <h1 class="form-title">
+            <h1 class={title_classes(:home)}>
               <label for="secret-input">{gettext("Enter your secret")}</label>
             </h1>
             <button
               type="button"
               id="toggle-visibility"
-              class="icon-action"
+              class={[icon_action_classes(:quiet), "group -my-[5px] -mr-[9px]"]}
               aria-pressed="false"
               aria-label={gettext("Hide secret")}
               aria-controls="secret-input"
               title={gettext("Toggle secret visibility")}
               disabled
             >
-              <.icon name="hero-eye-slash" class="size-5" />
-              <.icon name="hero-eye" class="size-5" />
+              <.icon name="hero-eye-slash" class="size-5 group-aria-pressed:hidden" />
+              <.icon name="hero-eye" class="size-5 hidden group-aria-pressed:inline-block" />
             </button>
           </div>
           <.input
             id="secret-input"
+            class={[field_classes(:textarea), "data-[concealed=true]:[-webkit-text-security:disc]", "caret-ink not-supports-[-webkit-text-security:disc]:data-[concealed=true]:text-transparent"]}
             type="textarea"
             field={@form[:secret]}
             placeholder={gettext("Type or paste your secret here…")}
@@ -102,8 +103,10 @@
             data-secret-create-target="submit"
           >
             <.icon name="hero-link" class="size-5" />
-            <span class="one-link">{gettext("Generate link")}</span>
-            <span class="many-links">{gettext("Generate links")}</span>
+            <span class="group-data-[multiple=true]/create:hidden">{gettext("Generate link")}</span>
+            <span class="hidden group-data-[multiple=true]/create:inline">{gettext(
+              "Generate links"
+            )}</span>
             <.spinner id="create-secret-loading" data-secret-create-target="loading" />
           </button>
           <p class="mt-[18px] text-[14px] text-quiet -mb-1 flex flex-wrap items-center justify-center gap-x-1 text-center font-medium max-md:mt-[15px] max-md:text-[13px] max-md:mb-0">
@@ -149,13 +152,13 @@
           <.icon name="hero-check-circle-solid" class="size-10 text-accent" />
           <h1
             id="generated-links-title"
-            class="form-title mt-3"
+            class={[title_classes(:home), "mt-3"]}
             tabindex="-1"
             aria-describedby="generated-links-help"
           >
             {gettext("Ready to share")}
           </h1>
-          <p id="generated-links-help" class="supporting-text mt-2">
+          <p id="generated-links-help" class="mt-2">
             {gettext(
               "Copy before you leave this page. Anyone with the full link can reveal the secret once."
             )}
@@ -178,7 +181,7 @@
           <.link
             id="create-another"
             href={~p"/"}
-            class="text-link mt-6 inline-flex items-center gap-2"
+            class={[text_link_classes(), "mt-6 gap-2"]}
           >
             <.icon name="hero-plus-mini" class="size-5" /> {gettext("Create another secret")}
           </.link>

@@ -57,6 +57,22 @@ defmodule ShareSecretWeb.Browser.ClipboardTest do
                  arg: selector,
                  timeout: @timeout
                )
+
+      PhoenixTest.Playwright.press(session, selector, "Escape")
+
+      assert {:ok, _} =
+               Frame.wait_for_function(session.frame_id,
+                 expression: """
+                 selector => {
+                   const tooltip = document.querySelector(selector).parentElement.querySelector('.copy-tooltip')
+                   const style = getComputedStyle(tooltip)
+                   return style.opacity === '0' && style.pointerEvents === 'none'
+                 }
+                 """,
+                 is_function: true,
+                 arg: selector,
+                 timeout: @timeout
+               )
     end
   end
 

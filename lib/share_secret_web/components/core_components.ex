@@ -8,6 +8,31 @@ defmodule ShareSecretWeb.CoreComponents do
 
   alias Phoenix.LiveView.JS
 
+  def panel_classes do
+    "w-full min-w-0 scroll-mt-18 rounded-[20px] border border-line/75 bg-paper p-[clamp(20px,5vw,32px)] shadow-panel max-[601px]:rounded-2xl"
+  end
+
+  def icon_action_classes(tone \\ :default) do
+    [
+      "grid size-10 place-items-center rounded-full transition-colors duration-180 not-disabled:hover:bg-wash",
+      if(tone == :quiet, do: "text-quiet", else: "not-disabled:hover:text-accent")
+    ]
+  end
+
+  def title_classes(page) do
+    [
+      "text-[21px] font-[720] tracking-[-0.035em]",
+      case page do
+        :home -> "max-[768px]:text-[19px] max-[366px]:text-[17px]"
+        :recipient -> "leading-[1.2]"
+      end
+    ]
+  end
+
+  def text_link_classes do
+    "inline-flex items-center text-[15px] font-[630] text-accent underline-offset-4 transition-colors duration-180 hover:underline"
+  end
+
   @doc "Shared Tailwind styles for primary buttons."
   def action_classes(variant) do
     [
@@ -340,7 +365,7 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def icon(%{name: "hero-" <> _} = assigns) do
     ~H"""
-    <span class={[@name, @class]} />
+    <span class={[@name, "forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText] forced-colors:in-[button:disabled]:bg-[GrayText]", @class]} />
     """
   end
 
@@ -380,7 +405,7 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def copy_to_clipboard(assigns) do
     ~H"""
-    <div class={@tooltip && "copy-control"}>
+    <div class={@tooltip && "copy-control relative"}>
       <button
         id={@id}
         type="button"
@@ -389,20 +414,43 @@ defmodule ShareSecretWeb.CoreComponents do
         data-copy-success={gettext("Copied to clipboard.")}
         data-copy-error={gettext("Copy failed. Select the text and copy it manually.")}
         data-copy-duration={@animation_duration}
-        class={[action_classes(if @compact, do: :compact, else: :regular), @class]}
+        class={["group/copy", action_classes(if @compact, do: :compact, else: :regular), @class]}
         {@rest}
       >
-        <span id={"#{@id}-idle"} class="copy-idle">
+        <span id={"#{@id}-idle"} class="group-aria-disabled/copy:hidden">
           {render_slot(@idle)}
         </span>
-        <span id={"#{@id}-active"} class="copy-active">
+        <span id={"#{@id}-active"} class="hidden group-aria-disabled/copy:inline">
           {render_slot(@active)}
         </span>
       </button>
-      <span :if={@tooltip} class="copy-tooltip" aria-hidden="true">{@tooltip}</span>
+      <span
+        :if={@tooltip}
+        aria-hidden="true"
+        class={copy_tooltip_classes()}
+      >
+        {@tooltip}
+      </span>
     </div>
-    <span id={"#{@id}-status"} class="copy-status sr-only" role="status" aria-atomic="true"></span>
+    <span
+      id={"#{@id}-status"}
+      class="text-[14px] text-body sr-only col-span-full block not-[.sr-only]:not-empty:mt-2"
+      role="status"
+      aria-atomic="true"
+    ></span>
     """
+  end
+
+  defp copy_tooltip_classes do
+    [
+      "copy-tooltip pointer-events-none absolute bottom-[calc(100%+9px)] left-1/2 z-4 -translate-x-1/2",
+      "rounded-[7px] bg-ink px-2.5 py-[5px] text-[13px] leading-[1.4] font-semibold whitespace-nowrap text-paper",
+      "opacity-0 transition-opacity tooltip-visible:pointer-events-auto tooltip-visible:opacity-100",
+      # Bridge the gap so the tooltip stays open when the pointer moves onto it.
+      "before:absolute before:inset-x-0 before:top-full before:-bottom-2.5",
+      "after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:-translate-y-px",
+      "after:border-5 after:border-transparent after:border-t-ink forced-colors:border forced-colors:border-[CanvasText]"
+    ]
   end
 
   ## JS Commands
