@@ -20,52 +20,33 @@ Tech stack:
 The idea for this project came from https://github.com/Luzifer/ots. I wanted to build something similar using Elixir and Phoenix. If you want to be able to share files as well, check out the linked project.
 
 ## Self-Hosted
- 
-In order to add an extra layer of security, you should host this application yourself. This way you can be sure that the secrets are only stored on your server and not on a third-party server. 
-To keep it simple, we provide a [Docker image](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret) you can use to run the application.
 
-You can use the following tags:
-- `latest`: The latest stable version of the application
-- `<version>`: A specific version of the application (see [releases](https://github.com/Flo0807/share-a-secret/releases) for all released versions)
-- `main`: The latest version of the `main` branch
+Run Share a Secret on your own domain with the [container image](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret) and PostgreSQL. Choose the guide that fits your infrastructure.
 
-### Docker Compose
+| Deployment guide | Use it when you have | PostgreSQL | HTTPS entry point |
+| --- | --- | --- | --- |
+| [Docker Compose](docs/self-hosting/docker-compose/README.md) | One Docker host | Included with a persistent volume | Reverse proxy on the host |
+| [Docker Swarm](docs/self-hosting/docker-swarm/README.md) | An existing Swarm | Existing database | Reverse proxy on a shared overlay network |
+| [Kubernetes](docs/self-hosting/kubernetes/README.md) | A Kubernetes cluster | Existing database | Ingress controller and TLS certificate |
 
-The easiest way to run the application is using Docker Compose. You can use the `compose.example.yml` file to get started.
+The examples use a single app instance and pin `ghcr.io/flo0807/share-a-secret:0.8.0` for Linux on AMD64. To upgrade, review the [release notes](https://github.com/Flo0807/share-a-secret/releases), back up your database and update the image for both migrations and the server. The `latest` tag tracks the latest stable release and `main` tracks the development branch.
 
-First you have to create a secret key for the application:
-  
-```bash
-mix phx.gen.secret
-```
+### Configuration for other platforms
 
-Copy the output and paste it into the `SECRET_KEY_BASE` environment variable in the `compose.yml` file.
+You can also run the image on any compatible container platform. Configure these environment variables for both the migration and the web process.
 
-Adjust the other environment variables as needed.
+| Variable | Value |
+| --- | --- |
+| `PHX_HOST` | Public hostname, such as `secrets.example.com`, without a scheme, port or path. |
+| `DATABASE_URL` | Connection URL for an existing PostgreSQL database, e.g. `ecto://USER:PASSWORD@HOST:5432/DATABASE`. URL-encode special characters in credentials. The role needs permission to run schema migrations. |
+| `SECRET_KEY_BASE` | Generate once with `openssl rand -hex 64`. Keep it private and stable across restarts and upgrades. |
+| `PORT` | Internal HTTP port, default `4000`. |
+| `POOL_SIZE` | Database connections per instance, default `10`. |
 
-Then you can start the application with:
-
-```bash
-docker compose up
-```
-
-The first time you start, you will need to run the database migrations before you can use the application. Optionally, if you are not using the default database from your database container, you will also need to create the database.
-
-The following commands need to be run inside the running container. You can do this for example with `docker compose run app <command>` or by entering the container.
-
-Create the database:
-
-```bash
-/app/bin/create
-```
-
-Run the migrations:
-
-```bash
-/app/bin/migrate
-```
-
-You can now access the application at configured host and port. We recommend using a reverse proxy like nginx to add SSL encryption.
+1. Keep database credentials and the signing key in your platform's secret store. Restrict access to PostgreSQL to trusted clients.
+2. Run `/app/bin/migrate` against the database. Start the server with the image's default command, `/app/bin/server`, only after the migration succeeds.
+3. Terminate HTTPS at your proxy, preserve the original `Host` header and forward WebSocket upgrades for `/live/websocket`. Keep the app's HTTP port private. Avoid logging secret URLs.
+4. Open your HTTPS URL and create a link with disposable text. Reveal it once, then reopen the same link to check that it can no longer be used.
 
 ## Development
 

@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: share-a-secret
+  namespace: share-a-secret
+  labels:
+    app.kubernetes.io/name: share-a-secret
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: share-a-secret
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: share-a-secret
+        app.kubernetes.io/component: web
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: ghcr.io/flo0807/share-a-secret:0.8.0
+          imagePullPolicy: IfNotPresent
+          command: ["/app/bin/migrate"]
+          envFrom:
+            - secretRef:
+                name: share-a-secret-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: app
+          image: ghcr.io/flo0807/share-a-secret:0.8.0
+          imagePullPolicy: IfNotPresent
+          command: ["/app/bin/server"]
+          ports:
+            - name: http
+              containerPort: 4000
+              protocol: TCP
+          envFrom:
+            - secretRef:
+                name: share-a-secret-config
+          env:
+            - name: PHX_HOST
+              value: secrets.example.com
+            - name: PORT
+              value: "4000"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

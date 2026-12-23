@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  app:
+    image: ghcr.io/flo0807/share-a-secret:0.8.0
+    command:
+      - /bin/sh
+      - -eu
+      - -c
+      - |
+        export DATABASE_URL="$$(cat /run/secrets/share_a_secret_database_url)"
+        export SECRET_KEY_BASE="$$(cat /run/secrets/share_a_secret_secret_key_base)"
+        /app/bin/migrate
+        exec /app/bin/server
+    environment:
+      # Replace this with the public HTTPS hostname served by your reverse proxy.
+      PHX_HOST: secrets.example.com
+      PORT: "4000"
+    secrets:
+      - share_a_secret_database_url
+      - share_a_secret_secret_key_base
+    networks:
+      - proxy
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.platform.os == linux
+          - node.platform.arch == x86_64
+      update_config:
+        order: stop-first
+        parallelism: 1
+        failure_action: pause
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+      restart_policy:
+        condition: on-failure
+
+secrets:
+  share_a_secret_database_url:
+    external: true
+  share_a_secret_secret_key_base:
+    external: true
+
+networks:
+  proxy:
+    external: true
+    name: proxy

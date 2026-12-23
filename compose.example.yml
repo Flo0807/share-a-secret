@@ -1,23 +1,45 @@
+x-app-environment: &app-environment
+  DATABASE_URL: "ecto://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
+  SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}"
+  PHX_HOST: "${PHX_HOST:?Set PHX_HOST in .env}"
+  PORT: "4000"
+
 services:
-  app:
-    image: ghcr.io/flo0807/share-a-secret:latest
-    ports:
-      - "4000:4000"
-    environment:
-      DATABASE_URL: "ecto://postgres:postgres@database/postgres"
-      SECRET_KEY_BASE: "fxcNnRdiwtsVvjYxPb1XDeL5fLqQdNP7XkILChPq0TODPAnv+8mPet56WfICmlv5"
-      PHX_HOST: "localhost"
-      PORT: 4000
-    depends_on:
-      - database
   database:
-    image: postgres:18
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    image: postgres:18-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
+      POSTGRES_USER: "${POSTGRES_USER:?Set POSTGRES_USER in .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: "${POSTGRES_DB:?Set POSTGRES_DB in .env}"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    image: ghcr.io/flo0807/share-a-secret:0.8.0
+    restart: "no"
+    environment: *app-environment
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["/app/bin/migrate"]
+
+  app:
+    image: ghcr.io/flo0807/share-a-secret:0.8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-4000}:4000"
+    environment: *app-environment
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
