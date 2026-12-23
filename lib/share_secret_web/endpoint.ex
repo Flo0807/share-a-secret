@@ -37,7 +37,8 @@ defmodule ShareSecretWeb.Endpoint do
     only: ShareSecretWeb.static_paths()
 
   if Code.ensure_loaded?(Tidewave) do
-    plug Tidewave
+    # Keep third-party toolbar scripts off pages that handle plaintext, even in development.
+    plug Tidewave, toolbar: false
   end
 
   # Code reloading can be explicitly enabled under the

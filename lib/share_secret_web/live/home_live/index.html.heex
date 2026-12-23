@@ -1,119 +1,192 @@
-<Layouts.app flash={@flash}>
-  <div id="create-secret-root" phx-hook="SecretCreate" phx-update="ignore">
-    <.form
-      for={@form}
-      id="create-secret-form"
-      class="flex flex-col gap-y-4"
-      data-secret-create-target="form"
-    >
-      <label for="secret-input">
-        <h1 class="mb-4 text-3xl">{gettext("Enter your secret")}</h1>
-      </label>
-
-      <.input
-        id="secret-input"
-        type="textarea"
-        field={@form[:secret]}
-        placeholder={gettext("Secret...")}
-        name={nil}
-        autocomplete="off"
-        spellcheck="false"
-        autocapitalize="off"
-        data-size-error={gettext("The secret must be at most 65,536 bytes in UTF-8.")}
-        required
-        disabled
-        data-secret-create-target="secret"
-      />
-
-      <.input
-        id="link-count"
-        class="input max-w-20 block w-full"
-        type="number"
-        field={@form[:link_count]}
-        label={gettext("Number of links")}
-        min="1"
-        max={@max_links}
-        required
-        disabled
-        data-secret-create-target="link-count"
-      />
-
-      <.input
-        id="expiration"
-        class="select max-w-32 block w-full"
-        type="select"
-        field={@form[:expiration]}
-        label={gettext("Expiration")}
-        options={@expiration_options}
-        value={@expiration_default}
-        required
-        disabled
-        data-secret-create-target="expiration"
-      />
-
-      <button
-        id="create-secret-submit"
-        class="btn btn-primary mt-4 self-start"
-        type="submit"
-        disabled
-        data-secret-create-target="submit"
-      >
-        {gettext("Generate links")}
-        <span
-          id="create-secret-loading"
-          class="loading loading-spinner"
-          data-secret-create-target="loading"
-          hidden
-        ></span>
-      </button>
-
-      <.alert
-        id="create-secret-error"
-        role="alert"
-        class="mt-4"
-        type={:error}
-        text={gettext("Unable to create the secret securely. Please try again.")}
-        data-unsupported={
-          gettext("Open this page over HTTPS in a browser with Web Crypto support.")
-        }
-        data-rate-limited={gettext("Too many links created. Wait a minute before trying again.")}
-        data-secret-create-target="error"
-        hidden
-      />
-
-      <noscript>
-        <.alert
-          class="mt-4"
-          type={:error}
-          text={
-            gettext("JavaScript and Web Crypto are required to encrypt secrets in your browser.")
-          }
-        />
-      </noscript>
-    </.form>
-
-    <section id="generated-links-panel" data-secret-create-target="results" hidden>
-      <h1 class="text-3xl">{gettext("Your links")}</h1>
-
-      <.alert
-        class="mt-4"
-        type={:warning}
-        text={
-          gettext(
-            "The following links will reveal your secret. Keep the links as confidential as possible. Each link is valid only once!"
-          )
-        }
-      />
-
+<Layouts.app flash={@flash} page={:home}>
+  <section>
+    <div id="product-home" class="w-(--frame) mx-auto">
       <div
-        :for={index <- 0..(@max_links - 1)}
-        id={"link-row-#{index}"}
-        class="mt-6"
-        data-secret-create-link-row={index}
-        hidden
+        id="create-secret-root"
+        class={[panel_classes(), "group/create"]}
+        phx-hook="SecretCreate"
+        phx-update="ignore"
       >
-        <.secret_link id={"link-#{index}"} data-secret-create-link={index} />
+        <.form for={@form} id="create-secret-form" data-secret-create-target="form">
+          <div class="flex items-center justify-between gap-2">
+            <h1 class={title_classes(:home)}>
+              <label for="secret-input">{gettext("Enter your secret")}</label>
+            </h1>
+            <button
+              type="button"
+              id="toggle-visibility"
+              class={[icon_action_classes(:quiet), "group -my-[5px] -mr-[9px]"]}
+              aria-pressed="false"
+              aria-label={gettext("Hide secret")}
+              aria-controls="secret-input"
+              title={gettext("Toggle secret visibility")}
+              disabled
+            >
+              <.icon name="hero-eye-slash" class="size-5 group-aria-pressed:hidden" />
+              <.icon name="hero-eye" class="size-5 hidden group-aria-pressed:inline-block" />
+            </button>
+          </div>
+          <.input
+            id="secret-input"
+            class={[field_classes(:textarea), "data-[concealed=true]:[-webkit-text-security:disc]", "caret-ink not-supports-[-webkit-text-security:disc]:data-[concealed=true]:text-transparent"]}
+            type="textarea"
+            field={@form[:secret]}
+            placeholder={gettext("Type or paste your secret here…")}
+            name={nil}
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            data-size-error={gettext("The secret must be at most 65,536 bytes in UTF-8.")}
+            required
+            disabled
+            data-secret-create-target="secret"
+          />
+          <div class="mt-[22px] mb-[26px] grid-cols-[1.15fr_1fr] grid gap-5 max-[1181px]:gap-3.5 max-[406px]:gap-2.5 max-[768px]:mt-[18px] max-[768px]:mb-[21px] max-[768px]:gap-3.5 max-[991px]:gap-2.5">
+            <div>
+              <label
+                for="expiration"
+                class="text-[14.5px] font-[650] mb-2 block max-[406px]:text-[13px] max-[991px]:text-[14px]"
+              >{gettext("Expiration")}</label>
+              <div class="relative">
+                <.icon
+                  name="hero-clock"
+                  class="size-5 text-quiet pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 max-[366px]:hidden max-[991px]:left-[9px]"
+                />
+                <.input
+                  id="expiration"
+                  class={[field_classes(:select), "pr-[30px] pl-[42px] appearance-none font-medium max-[366px]:pl-[11px] max-[406px]:text-[15px] max-[991px]:pr-[22px] max-[991px]:pl-[34px]"]}
+                  type="select"
+                  field={@form[:expiration]}
+                  options={@expiration_options}
+                  value={@expiration_default}
+                  required
+                  disabled
+                  data-secret-create-target="expiration"
+                />
+                <.icon
+                  name="hero-chevron-down-mini"
+                  class="size-4 pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 max-[991px]:right-[7px]"
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                for="link-count"
+                class="text-[14.5px] font-[650] mb-2 block max-[406px]:text-[13px] max-[991px]:text-[14px]"
+              >{gettext("Number of links")}</label>
+              <div class={field_classes(:stepper)}>
+                <.count_button
+                  id="link-decrease"
+                  label={gettext("Fewer links")}
+                  icon="hero-minus"
+                />
+                <.input
+                  id="link-count"
+                  class="number-without-spinners font-[590] w-full p-0 text-center text-base outline-none"
+                  type="number"
+                  field={@form[:link_count]}
+                  min="1"
+                  max={@max_links}
+                  required
+                  disabled
+                  data-secret-create-target="link-count"
+                />
+                <.count_button id="link-increase" label={gettext("More links")} icon="hero-plus" />
+              </div>
+            </div>
+          </div>
+          <button
+            id="create-secret-submit"
+            class={action_classes(:submit)}
+            type="submit"
+            disabled
+            data-secret-create-target="submit"
+          >
+            <.icon name="hero-link" class="size-5" />
+            <span class="group-data-[multiple=true]/create:hidden">{gettext("Generate link")}</span>
+            <span class="hidden group-data-[multiple=true]/create:inline">{gettext(
+              "Generate links"
+            )}</span>
+            <.spinner id="create-secret-loading" data-secret-create-target="loading" />
+          </button>
+          <p class="mt-[18px] text-[14px] text-quiet -mb-1 flex flex-wrap items-center justify-center gap-x-1 text-center font-medium max-md:mt-[15px] max-md:text-[13px] max-md:mb-0">
+            <span class="inline-flex items-center gap-1.5">
+              <.icon name="hero-lock-closed" class="size-4" />
+              {gettext("Encrypted in your browser.")}
+            </span>
+            <span>{gettext("Each link works once.")}</span>
+          </p>
+          <.alert
+            id="create-secret-error"
+            prominent
+            tabindex="-1"
+            role="alert"
+            class="mt-4"
+            type={:error}
+            text={gettext("Unable to create the secret securely. Please try again.")}
+            data-unsupported={
+              gettext("Open this page over HTTPS in a browser with Web Crypto support.")
+            }
+            data-rate-limited={
+              gettext("Too many links created. Wait a minute before trying again.")
+            }
+            data-secret-create-target="error"
+            hidden
+          />
+
+          <noscript>
+            <.alert
+              prominent
+              class="mt-4"
+              type={:error}
+              text={
+                gettext(
+                  "JavaScript and Web Crypto are required to encrypt secrets in your browser."
+                )
+              }
+            />
+          </noscript>
+        </.form>
+
+        <section id="generated-links-panel" data-secret-create-target="results" hidden>
+          <.icon name="hero-check-circle-solid" class="size-10 text-accent" />
+          <h1
+            id="generated-links-title"
+            class={[title_classes(:home), "mt-3"]}
+            tabindex="-1"
+            aria-describedby="generated-links-help"
+          >
+            {gettext("Ready to share")}
+          </h1>
+          <p id="generated-links-help" class="mt-2">
+            {gettext(
+              "Copy before you leave this page. Anyone with the full link can reveal the secret once."
+            )}
+          </p>
+          <div class="result-list p-[3px] mt-6">
+            <div
+              :for={index <- 0..(@max_links - 1)}
+              id={"link-row-#{index}"}
+              class="mt-3"
+              data-secret-create-link-row={index}
+              hidden
+            >
+              <.secret_link
+                id={"link-#{index}"}
+                number={index + 1}
+                data-secret-create-link={index}
+              />
+            </div>
+          </div>
+          <.link
+            id="create-another"
+            href={~p"/"}
+            class={[text_link_classes(), "mt-6 gap-2"]}
+          >
+            <.icon name="hero-plus-mini" class="size-5" /> {gettext("Create another secret")}
+          </.link>
+        </section>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </Layouts.app>

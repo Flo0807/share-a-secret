@@ -21,7 +21,7 @@ msgstr ""
 msgid "Expiration"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "How it works"
 msgstr ""
@@ -49,21 +49,6 @@ msgstr ""
 #: lib/share_secret_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Reveal a secret"
-msgstr ""
-
-#: lib/share_secret_web/live/home_live/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "The following links will reveal your secret. Keep the links as confidential as possible. Each link is valid only once!"
-msgstr ""
-
-#: lib/share_secret_web/live/home_live/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Your links"
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "close"
 msgstr ""
 
 #: lib/share_secret_web/live/home_live/index.ex
@@ -94,7 +79,7 @@ msgid_plural "%{count} weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr ""
@@ -104,39 +89,19 @@ msgstr ""
 msgid "Generate links"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "GitHub"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "Homepage"
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format, fuzzy
-msgid "Once you have entered a secret, you can configure how many links you need and how long the secret will be available. This will generate links that you can copy and give to trusted people. Once they have accessed the secret, the link is no longer valid."
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Theme"
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format, fuzzy
-msgid "lets you securely share information with trusted people through a link. This can be anything - a message, a password or a piece of information you want to share discreetly."
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "Copy %{id}"
 msgstr ""
 
 #: lib/share_secret_web/live/home_live/show.ex
@@ -144,22 +109,12 @@ msgstr ""
 msgid "Copy secret"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "powered by"
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "More information"
-msgstr ""
-
 #: lib/share_secret_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Enter your secret"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "System"
 msgstr ""
@@ -176,27 +131,12 @@ msgstr ""
 
 #: lib/share_secret_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
-msgid "Secret..."
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "The complete links are never stored. Keep them private: anyone with a link can reveal its secret once, and a compromised browser or application script could still read it."
-msgstr ""
-
-#: lib/share_secret_web/live/home_live/index.html.heex
-#, elixir-autogen, elixir-format
 msgid "Unable to create the secret securely. Please try again."
 msgstr ""
 
 #: lib/share_secret_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Unable to reveal this secret. The link may be invalid, expired, or already used."
-msgstr ""
-
-#: lib/share_secret_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "Your browser encrypts the secret before sending it. The server stores only ciphertext, while the decryption key stays in the link fragment and is used only in the recipient's browser."
 msgstr ""
 
 #: lib/share_secret_web/live/home_live/show.ex
@@ -219,12 +159,157 @@ msgstr ""
 msgid "Open this page over HTTPS in a browser with Web Crypto support."
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/share_secret_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
-msgid "Secret link %{id}"
+msgid "Too many links created. Wait a minute before trying again."
 msgstr ""
 
 #: lib/share_secret_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
-msgid "Too many links created. Wait a minute before trying again."
+msgid "Copy before you leave this page. Anyone with the full link can reveal the secret once."
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Create another secret"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Fewer links"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Generate link"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Hide secret"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Main navigation"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "More links"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Read the encryption protocol"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Ready to share"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Share a Secret homepage"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Share a new secret"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Toggle secret visibility"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Type or paste your secret here…"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Each link works once."
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Encrypted in your browser."
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Close"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Encryption in your browser"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "More information"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "One reveal per link"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "The key stays in the link"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "share-a-secret on GitHub"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Opening the link doesn’t use it up. When you select Reveal, the server deletes the encrypted copy before sending it. If the transfer fails, you can’t retry. Unused links expire automatically."
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Your browser uses HKDF-SHA-256 to derive two keys from the part after #, one for retrieval and one for decryption. It never sends that part to the server. Keep the full link private."
+msgstr ""
+
+#: lib/share_secret_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Copied to clipboard."
+msgstr ""
+
+#: lib/share_secret_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Copy failed. Select the text and copy it manually."
+msgstr ""
+
+#: lib/share_secret_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Copy link %{number}"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Powered by"
+msgstr ""
+
+#: lib/share_secret_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Secret link %{number}"
+msgstr ""
+
+#: lib/share_secret_web/live/home_live/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Secret revealed"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Your secret is never sent to the server in plain text. For each new link, your browser encrypts it with a fresh AES-256-GCM key. The server stores the encrypted text, a verifier and timestamps."
 msgstr ""
