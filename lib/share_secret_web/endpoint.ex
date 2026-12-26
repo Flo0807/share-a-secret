@@ -15,7 +15,10 @@ defmodule ShareSecretWeb.Endpoint do
     store: :cookie,
     key: "_secret_sharing_key",
     signing_salt: "wlOAuRzr",
-    same_site: "Lax"
+    same_site: "Lax",
+    # Production is served over HTTPS, including when TLS terminates at a
+    # trusted reverse proxy. Keep local HTTP test/development sessions usable.
+    secure: Mix.env() == :prod
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

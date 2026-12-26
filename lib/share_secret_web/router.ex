@@ -22,6 +22,13 @@ defmodule ShareSecretWeb.Router do
     plug :put_secure_browser_headers, @security_headers
   end
 
+  # Health probes intentionally bypass the browser pipeline. They must not
+  # create a session cookie or require a CSRF token.
+  scope "/", ShareSecretWeb do
+    get "/livez", HealthController, :live
+    get "/readyz", HealthController, :ready
+  end
+
   scope "/", ShareSecretWeb do
     pipe_through :browser
 

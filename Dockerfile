@@ -11,7 +11,7 @@ ARG OTP_VERSION=29.2.1
 # renovate: datasource=docker depName=ubuntu versioning=ubuntu
 ARG UBUNTU_VERSION=resolute-20261123
 
-ARG BUILDER_IMAGE=hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-ubuntu-${UBUNTU_VERSION}@sha256:501e4861a8ae08848535710a3505b09430cd1f8f28fb05e829aa351af406598f
+ARG BUILDER_IMAGE=hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-ubuntu-${UBUNTU_VERSION}@sha256:041e7a4ea0e0e204cffe8f03f22d579f51c00a8fa93908f63a2f60a86e69ce86
 ARG RUNNER_IMAGE=ubuntu:${UBUNTU_VERSION}@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 ARG NODE_IMAGE=node:24.19.0-bookworm-slim@sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df
 
@@ -20,8 +20,9 @@ FROM ${NODE_IMAGE} AS node_runtime
 FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
-RUN apt-get update && apt-get install -y git build-essential
-RUN apt-get clean && rm -f /var/lib/apt/lists/*_*
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates git build-essential && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=node_runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node_runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -75,8 +76,15 @@ RUN mix release
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE}
 
-RUN apt-get update -y && apt-get install -y libstdc++6 openssl libncurses6 locales \
-    && apt-get clean && rm -f /var/lib/apt/lists/*_*
+RUN apt-get update -y && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      libstdc++6 \
+      openssl \
+      libncurses6 \
+      locales && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set the locale
 RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
