@@ -1,0 +1,37 @@
+http:
+  middlewares:
+    security-headers:
+      headers:
+        forceSTSHeader: true
+        stsSeconds: 31536000
+        customResponseHeaders:
+          Referrer-Policy: no-referrer
+          Cache-Control: no-store
+          X-Content-Type-Options: nosniff
+        # Traefik creates X-Forwarded-For from the peer address. These two
+        # values replace any client-supplied forwarding values at this edge.
+        customRequestHeaders:
+          X-Forwarded-Host: secrets.example.com
+          X-Forwarded-Proto: https
+
+  routers:
+    share-a-secret:
+      rule: Host(`secrets.example.com`)
+      entryPoints:
+        - websecure
+      middlewares:
+        - security-headers
+      service: share-a-secret
+      tls: {}
+
+  services:
+    share-a-secret:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: http://share-a-secret-app:4000
+
+tls:
+  certificates:
+    - certFile: /certs/fullchain.pem
+      keyFile: /certs/privkey.pem

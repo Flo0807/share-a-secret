@@ -8,6 +8,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
+    app.kubernetes.io/component: web
     app.kubernetes.io/name: share-a-secret
   ports:
     - name: http

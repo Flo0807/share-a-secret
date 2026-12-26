@@ -37,3 +37,9 @@ npm-debug.log
 
 .DS_Store
 .elixir_ls
+
+# Local self-hosting settings and database archives
+.env
+*.dump
+/docs/self-hosting/proxies/traefik/certs/
+/docs/self-hosting/kubernetes/secret.yaml
