@@ -1,23 +1,88 @@
+x-release: &release ghcr.io/flo0807/share-a-secret:0.9.0
+x-postgres: &postgres postgres:18-alpine
+x-common: &common
+  SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}"
+  PHX_HOST: "${PHX_HOST:?Set PHX_HOST in .env}"
+
 services:
-  app:
-    image: ghcr.io/flo0807/share-a-secret:latest
-    ports:
-      - "4000:4000"
-    environment:
-      DATABASE_URL: "ecto://postgres:postgres@database/postgres"
-      SECRET_KEY_BASE: "fxcNnRdiwtsVvjYxPb1XDeL5fLqQdNP7XkILChPq0TODPAnv+8mPet56WfICmlv5"
-      PHX_HOST: "localhost"
-      PORT: 4000
-    depends_on:
-      - database
   database:
-    image: postgres:18
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    image: *postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: share_a_secret
+      MIGRATOR_PASSWORD: "${MIGRATOR_PASSWORD:?Set MIGRATOR_PASSWORD in .env}"
+      APP_PASSWORD: "${APP_PASSWORD:?Set APP_PASSWORD in .env}"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - type: bind
+        source: ./init-db.sh
+        target: /docker-entrypoint-initdb.d/10-roles.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "share_a_secret"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: *release
+    restart: "no"
+    environment:
+      <<: *common
+      DATABASE_URL: "ecto://share_migrator:${MIGRATOR_PASSWORD:?Set MIGRATOR_PASSWORD in .env}@database:5432/share_a_secret"
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["/app/bin/migrate"]
+
+  permissions:
+    image: *postgres
+    restart: "no"
+    environment:
+      PGPASSWORD: "${MIGRATOR_PASSWORD:?Set MIGRATOR_PASSWORD in .env}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # SELECT FOR UPDATE for legacy links requires UPDATE on at least one column.
+    command:
+      - psql
+      - -X
+      - -v
+      - ON_ERROR_STOP=1
+      - -h
+      - database
+      - -U
+      - share_migrator
+      - -d
+      - share_a_secret
+      - -c
+      - GRANT SELECT, INSERT, DELETE, UPDATE (format_version) ON public.secrets TO share_app
+
+  app:
+    image: *release
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-4000}:4000"
+    environment:
+      <<: *common
+      DATABASE_URL: "ecto://share_app:${APP_PASSWORD:?Set APP_PASSWORD in .env}@database:5432/share_a_secret"
+      TRUST_PROXY_HEADERS: "true"
+      PORT: "4000"
+    depends_on:
+      database:
+        condition: service_healthy
+      permissions:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:4000/readyz"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
 volumes:
   postgres_data:

@@ -21,11 +21,19 @@ defmodule ShareSecret.ExpirationWorker do
 
   @impl GenServer
   def handle_info(:check_expiration, state) do
-    Secrets.delete_expired_secrets()
+    purge_expired()
 
     schedule_work()
 
     {:noreply, state}
+  end
+
+  # A database outage must not repeatedly restart this supervised worker.
+  # Reads already check expiry, so cleanup can safely retry on the next tick.
+  defp purge_expired do
+    Secrets.delete_expired_secrets()
+  rescue
+    DBConnection.ConnectionError -> :retry
   end
 
   defp schedule_work() do

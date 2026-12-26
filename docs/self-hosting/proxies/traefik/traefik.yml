@@ -1,0 +1,27 @@
+# Static Traefik configuration. The file provider avoids Docker discovery and
+# therefore does not need access to the Docker socket.
+
+entryPoints:
+  web:
+    address: ":80"
+    forwardedHeaders:
+      insecure: false
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+    forwardedHeaders:
+      insecure: false
+
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true
+
+# Keep the dashboard and request access log disabled in this deployment.
+api:
+  dashboard: false

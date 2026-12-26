@@ -1,6 +1,13 @@
 defmodule ShareSecretWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :share_secret
 
+  # Plug.SSL is compiled into the endpoint, but proxy trust is deployment-specific.
+  def ssl_rewrites do
+    if Application.get_env(:share_secret, :trust_proxy_headers, false),
+      do: [:x_forwarded_proto],
+      else: []
+  end
+
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
@@ -8,12 +15,18 @@ defmodule ShareSecretWeb.Endpoint do
     store: :cookie,
     key: "_secret_sharing_key",
     signing_salt: "wlOAuRzr",
-    same_site: "Lax"
+    same_site: "Lax",
+    # Production is served over HTTPS, including when TLS terminates at a
+    # trusted reverse proxy. Keep local HTTP test/development sessions usable.
+    secure: Mix.env() == :prod
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options]]
+    websocket: [
+      connect_info: [:peer_data, :x_headers, session: @session_options],
+      max_frame_size: 1_000_000
+    ],
+    longpoll: false
 
   # Serve at "/" the static files from "priv/static" directory.
   #
@@ -49,6 +62,7 @@ defmodule ShareSecretWeb.Endpoint do
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
+    length: 1_000_000,
     json_decoder: Phoenix.json_library()
 
   plug Plug.MethodOverride

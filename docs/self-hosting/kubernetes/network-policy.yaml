@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: share-a-secret-ingress-only
+  namespace: share-a-secret
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: share-a-secret
+      app.kubernetes.io/component: web
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # Replace ingress-nginx with the namespace label used by your Ingress
+        # controller. `kubernetes.io/metadata.name` is present on namespaces
+        # created by Kubernetes. Do not apply this file until this is correct.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 4000

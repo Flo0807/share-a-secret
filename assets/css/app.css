@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../css";
+@source "../js";
+@source "../../lib/share_secret_web";
 
 @plugin "daisyui" {
   themes: light, dark --default --prefersdark;
@@ -16,7 +19,7 @@
   --color-secondary: oklch(68.011% 0.158 276.934);
 }
 
-@plugin "../vendor/heroicons";
+@plugin "../vendor/heroicons.ts";
 
 @variant phx-click-loading ([".phx-click-loading&", ".phx-click-loading &"]);
 @variant phx-submit-loading ([".phx-submit-loading&", ".phx-submit-loading &"]);

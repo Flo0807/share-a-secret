@@ -1,66 +1,36 @@
 defmodule ShareSecret.Crypto do
   @moduledoc """
-  The Crypto module.
+  Read-only compatibility with legacy AES-128-CBC links.
   """
 
   @doc """
-  Encrypts the given text with the given password with AES-128-CBC.
+  Decode a version 0 record. This format has no authentication tag, so
+  padding and UTF-8 validation can only reject some incorrect keys.
   """
-  def encrypt(text, key) do
-    iv = :crypto.strong_rand_bytes(16)
-    secret_key = Base.decode16!(key)
-    text = pad(text, 16)
-    encrypted_text = :crypto.crypto_one_time(:aes_128_cbc, secret_key, iv, text, true)
-    encrypted_text = iv <> encrypted_text
-    :base64.encode(encrypted_text)
-  end
-
-  @doc """
-  Decrypts the given encrypted text with the given key with AES-128-CBC.
-  """
-  def decrypt!(encrypted_text, key) do
-    secret_key = Base.decode16!(key)
-    encrypted_text = :base64.decode(encrypted_text)
-    <<iv::binary-16, encrypted_text::binary>> = encrypted_text
-    decrypted_text = :crypto.crypto_one_time(:aes_128_cbc, secret_key, iv, encrypted_text, false)
-    unpad(decrypted_text)
-  end
-
-  @doc """
-  Unpads the given data.
-  """
-  def unpad(data) do
-    to_remove = :binary.last(data)
-    size = byte_size(data)
-
-    if to_remove < 1 or to_remove > size do
-      raise ArgumentError, "invalid padding"
+  def decrypt_legacy(encoded, key) when is_binary(encoded) and byte_size(key) == 32 do
+    with {:ok, secret_key} <- Base.decode16(key),
+         {:ok, <<iv::binary-16, ciphertext::binary>>} <- Base.decode64(encoded),
+         true <- byte_size(ciphertext) > 0 and rem(byte_size(ciphertext), 16) == 0 do
+      :crypto.crypto_one_time(:aes_128_cbc, secret_key, iv, ciphertext, false)
+      |> unpad()
+    else
+      _invalid -> :error
     end
+  end
 
-    padding = :binary.part(data, size - to_remove, to_remove)
-    expected_padding = :binary.copy(<<to_remove>>, to_remove)
+  def decrypt_legacy(_encoded, _key), do: :error
 
-    if padding != expected_padding do
-      raise ArgumentError, "invalid padding"
+  defp unpad(data) do
+    padding_size = :binary.last(data)
+    size = byte_size(data) - padding_size
+
+    with true <- padding_size in 1..16 and size > 0,
+         <<plaintext::binary-size(^size), padding::binary>> <- data,
+         true <- padding == :binary.copy(<<padding_size>>, padding_size),
+         true <- String.valid?(plaintext) do
+      {:ok, plaintext}
+    else
+      _invalid -> :error
     end
-
-    :binary.part(data, 0, size - to_remove)
-  end
-
-  @doc """
-  Pads the given data.
-  """
-  def pad(data, block_size) do
-    to_add = block_size - rem(byte_size(data), block_size)
-    data <> :binary.copy(<<to_add>>, to_add)
-  end
-
-  @doc """
-  Generates a random key.
-  """
-  def generate_key(length \\ 32) do
-    :crypto.strong_rand_bytes(length)
-    |> Base.encode16()
-    |> binary_part(0, length)
   end
 end

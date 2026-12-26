@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # Job pod templates are immutable. Use a new release suffix for every
+  # migration instead of editing an already-completed Job in place.
+  name: share-a-secret-migrate-0-9-0
+  namespace: share-a-secret
+  labels:
+    app.kubernetes.io/name: share-a-secret
+    app.kubernetes.io/component: migration
+    app.kubernetes.io/version: "0.9.0"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: share-a-secret
+        app.kubernetes.io/component: migration
+        app.kubernetes.io/version: "0.9.0"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - amd64
+                      - arm64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: migration-secrets
+          secret:
+            secretName: share-a-secret-migration
+            defaultMode: 0440
+      containers:
+        - name: migrate
+          image: ghcr.io/flo0807/share-a-secret:0.9.0
+          imagePullPolicy: IfNotPresent
+          command: ["/app/bin/migrate"]
+          env:
+            - name: DATABASE_URL_FILE
+              value: /run/secrets/migration/DATABASE_URL
+            - name: SECRET_KEY_BASE_FILE
+              value: /run/secrets/migration/SECRET_KEY_BASE
+            # Keep PHX_HOST identical to the app even though the migration
+            # command does not accept public traffic.
+            - name: PHX_HOST
+              value: secrets.example.com
+            - name: PORT
+              value: "4000"
+            - name: POOL_SIZE
+              value: "2"
+            # For a private database CA, mount it and set
+            # DATABASE_CA_CERT_FILE to its absolute path in this container.
+          volumeMounts:
+            - name: migration-secrets
+              mountPath: /run/secrets/migration
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
