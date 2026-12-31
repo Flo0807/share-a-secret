@@ -1,0 +1,125 @@
+version: "3.8"
+
+# Deploy this file with both services scaled to zero. Run the migration service
+# once, confirm that it exited with code 0, and then scale app to one replica.
+# Keeping the migration service separate means that the web service never gets
+# the migration-only database URL.
+services:
+  migrate:
+    image: ghcr.io/flo0807/share-a-secret:0.9.0
+    command: ["/app/bin/migrate"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/migration_database_url
+      SECRET_KEY_BASE_FILE: /run/secrets/secret_key_base
+      # Use the public hostname without a scheme, port, or path.
+      PHX_HOST: secrets.example.com
+      PORT: "4000"
+      POOL_SIZE: "2"
+    secrets:
+      - source: share_a_secret_migration_database_url
+        target: migration_database_url
+      - source: share_a_secret_secret_key_base
+        target: secret_key_base
+    networks:
+      - internal
+    deploy:
+      replicas: 0
+      placement:
+        constraints:
+          - node.platform.os == linux
+      restart_policy:
+        # A migration is a one-shot task. Do not retry it behind the operator's
+        # back; inspect the failed task and explicitly run it again after fixing
+        # the cause.
+        condition: none
+      resources:
+        reservations:
+          cpus: "0.05"
+          memory: 128M
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  app:
+    image: ghcr.io/flo0807/share-a-secret:0.9.0
+    command: ["/app/bin/server"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/app_database_url
+      SECRET_KEY_BASE_FILE: /run/secrets/secret_key_base
+      # Replace this with the public HTTPS hostname served by the trusted proxy.
+      PHX_HOST: secrets.example.com
+      PORT: "4000"
+      POOL_SIZE: "10"
+      # Set this only when the proxy below strips client values and writes
+      # canonical X-Forwarded-Proto and X-Forwarded-For headers.
+      TRUST_PROXY_HEADERS: "true"
+      # For a private database CA, mount a third secret and set
+      # DATABASE_CA_CERT_FILE to its absolute path in both services.
+    secrets:
+      - source: share_a_secret_app_database_url
+        target: app_database_url
+      - source: share_a_secret_secret_key_base
+        target: secret_key_base
+    networks:
+      - internal
+      - proxy
+    healthcheck:
+      # curl is included in the 0.9.0 image. This is loopback HTTP and does not
+      # depend on the public proxy or its forwarding headers.
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:4000/livez"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    deploy:
+      replicas: 0
+      placement:
+        constraints:
+          - node.platform.os == linux
+        max_replicas_per_node: 1
+      update_config:
+        order: stop-first
+        parallelism: 1
+        monitor: 30s
+        failure_action: pause
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+        failure_action: pause
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 2m
+      resources:
+        reservations:
+          cpus: "0.10"
+          memory: 256M
+        limits:
+          cpus: "1.00"
+          memory: 512M
+
+secrets:
+  # Names are versioned so a rotation can be staged before the service update.
+  # Change the external name in this file when moving to a new version.
+  share_a_secret_app_database_url:
+    external: true
+    name: share_a_secret_app_database_url_v1
+  share_a_secret_migration_database_url:
+    external: true
+    name: share_a_secret_migration_database_url_v1
+  share_a_secret_secret_key_base:
+    external: true
+    name: share_a_secret_secret_key_base_v1
+
+networks:
+  # Stack-scoped and non-attachable: only the app and migration task use this
+  # network. PostgreSQL is reached from here, never through a published port.
+  internal:
+    driver: overlay
+  # Create this external, non-attachable overlay before deploying and attach
+  # only the trusted HTTPS reverse-proxy service to it.
+  proxy:
+    external: true
+    name: share-a-secret-proxy

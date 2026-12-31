@@ -1,0 +1,23 @@
+services:
+  traefik:
+    image: traefik:v3.7.17
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - ./certs:/certs:ro
+    tmpfs:
+      - /tmp
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: share-a-secret-proxy
+    external: true

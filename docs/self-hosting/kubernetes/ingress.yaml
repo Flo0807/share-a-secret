@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: share-a-secret
+  namespace: share-a-secret
+spec:
+  # Omit ingressClassName so the cluster's default IngressClass handles this.
+  tls:
+    - hosts:
+        - secrets.example.com
+      secretName: share-a-secret-tls
+  rules:
+    - host: secrets.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: share-a-secret
+                port:
+                  name: http

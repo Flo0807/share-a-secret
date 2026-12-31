@@ -88,7 +88,7 @@ checks the target roles and empty application schema. It uses the restricted
 `share_migrator` login and `pg_restore --single-transaction --exit-on-error
 --no-owner --no-acl`. Restore only trusted archives. The subsequent Compose
 startup migrates the schema and reapplies web permissions. Check the
-[verification steps](docker-compose/README.md#start-and-verify) before allowing traffic.
+[verification steps](README.md#verify-the-deployment) before allowing traffic.
 
 If restoration fails, keep traffic off, inspect the error and retry on an
 empty target. Before cutover, the original installation can resume on its own

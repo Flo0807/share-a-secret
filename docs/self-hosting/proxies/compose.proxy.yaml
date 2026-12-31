@@ -1,0 +1,26 @@
+# Merge this file with the base application compose.yaml. It assumes the base
+# defines database, migrate, and app services and publishes app as
+# 127.0.0.1:4000:4000. The !reset tag removes that host publication.
+
+services:
+  database:
+    # Keep PostgreSQL on the project default network only.
+    networks:
+      default: {}
+
+  migrate:
+    networks:
+      default: {}
+
+  app:
+    ports: !reset []
+    networks:
+      default: {}
+      proxy:
+        aliases:
+          - share-a-secret-app
+
+networks:
+  proxy:
+    name: share-a-secret-proxy
+    external: true
