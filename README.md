@@ -32,41 +32,13 @@ You can use the following tags:
 
 ### Docker Compose
 
-The easiest way to run the application is using Docker Compose. You can use the `compose.example.yml` file to get started.
+Follow the [Compose guide](docs/self-hosting/docker-compose/README.md) to
+generate credentials, provision PostgreSQL and start the application behind
+a trusted HTTPS proxy. The Compose file requires the accompanying setup scripts.
 
-First you have to create a secret key for the application:
-  
-```bash
-mix phx.gen.secret
-```
-
-Set `SECRET_KEY_BASE` in your deployment environment to the generated value. Keep it private and reuse it across restarts. The example refuses to start without it.
-
-Set `PHX_HOST` to your public hostname. The example expects a TLS reverse proxy on the Compose network that forwards WebSocket upgrades to `app:4000`, overwrites `X-Forwarded-Proto` and `X-Forwarded-For`, and keeps the application port private.
-
-Then you can start the application with:
-
-```bash
-docker compose up
-```
-
-Run the database migrations before serving traffic. The client-encryption migration is forward-only. See the [rollout notes](docs/client-encryption.md#legacy-migration) before upgrading an existing deployment. Optionally, if you are not using the default database from your database container, you will also need to create the database.
-
-The following commands need to be run inside the running container. You can do this for example with `docker compose run app <command>` or by entering the container.
-
-Create the database:
-
-```bash
-/app/bin/create
-```
-
-Run the migrations:
-
-```bash
-/app/bin/migrate
-```
-
-You can now access the application through HTTPS. Production releases fail closed by redirecting HTTP to HTTPS. If a trusted reverse proxy terminates TLS, set `TRUST_PROXY_HEADERS=true` only when the application port is not publicly reachable and the proxy strips client-supplied forwarding headers. Do not expose the container's plain HTTP port directly: anyone who can modify the delivered JavaScript can capture every secret and link root.
+Before upgrading, read [backup and recovery](docs/self-hosting/backup-and-restore.md).
+The [browser encryption migration](docs/client-encryption.md#legacy-migration)
+is forward-only. A stale restore can reactivate used links.
 
 ## Development
 
