@@ -1,6 +1,6 @@
 # Client encryption protocol
 
-This document specifies version 1 of Share a Secret's browser encryption format. Protocol changes require a new version and test vectors; deployed version 1 data must not be reinterpreted in place.
+This document specifies version 1 of UnfoldOnce's browser encryption format. The original `share-a-secret` strings in the key derivation and authenticated data are part of the protocol. Keep them unchanged so existing links remain readable. Protocol changes require a new version and test vectors.
 
 ## Security properties
 

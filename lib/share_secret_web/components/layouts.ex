@@ -21,8 +21,8 @@ defmodule ShareSecretWeb.Layouts do
           target="_blank"
           rel="noopener noreferrer"
           class={icon_action_classes()}
-          aria-label={gettext("GitHub")}
-          title={gettext("share-a-secret on GitHub")}
+          aria-label={gettext("UnfoldOnce on GitHub")}
+          title={gettext("UnfoldOnce on GitHub")}
         >
           <.github_icon class="size-5 fill-current" />
         </.link>
@@ -59,14 +59,13 @@ defmodule ShareSecretWeb.Layouts do
     <footer class="text-[14px] text-quiet flex flex-wrap items-center justify-center gap-2 pt-6 pb-9">
       {gettext("Powered by")}
       <.link
-        id="app-github"
-        href="https://github.com/Flo0807/share-a-secret"
+        id="app-website"
+        href="https://unfoldonce.com/"
         target="_blank"
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1.5 font-semibold hover:text-accent hover:underline-offset-[3px] hover:underline hover:transition-colors"
-        aria-label={gettext("share-a-secret on GitHub")}
       >
-        <.github_icon class="size-4 fill-current" /> share-a-secret
+        UnfoldOnce <.icon name="hero-arrow-up-right-mini" class="size-4" />
       </.link>
       <span aria-hidden="true">·</span>
       <span id="app-version">v{Application.spec(:share_secret, :vsn)}</span>
@@ -189,7 +188,7 @@ defmodule ShareSecretWeb.Layouts do
     <.link
       href={if @home, do: "#top", else: ~p"/"}
       class={["brand group gap-[11px] text-[23px] font-[790] tracking-[-0.055em] inline-flex items-center", "max-[366px]:text-[17px] max-[768px]:text-[19px] max-[768px]:gap-2 max-[991px]:text-[21px]"]}
-      aria-label={gettext("Share a Secret homepage")}
+      aria-label={gettext("UnfoldOnce homepage")}
     >
       <img
         src={~p"/images/plane.svg"}
@@ -197,7 +196,7 @@ defmodule ShareSecretWeb.Layouts do
         height="34"
         alt=""
         class="duration-240 transition-transform max-md:w-[30px] group-hover:-translate-y-[3px] group-hover:translate-x-0.5 group-hover:rotate-6"
-      /> Share a Secret
+      /> UnfoldOnce
     </.link>
     """
   end

@@ -91,11 +91,6 @@ msgstr ""
 
 #: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
-msgid "GitHub"
-msgstr ""
-
-#: lib/share_secret_web/components/layouts.ex
-#, elixir-autogen, elixir-format
 msgid "Light"
 msgstr ""
 
@@ -211,11 +206,6 @@ msgstr ""
 
 #: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
-msgid "Share a Secret homepage"
-msgstr ""
-
-#: lib/share_secret_web/components/layouts.ex
-#, elixir-autogen, elixir-format
 msgid "Share a new secret"
 msgstr ""
 
@@ -266,11 +256,6 @@ msgstr ""
 
 #: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
-msgid "share-a-secret on GitHub"
-msgstr ""
-
-#: lib/share_secret_web/components/layouts.ex
-#, elixir-autogen, elixir-format
 msgid "Opening the link doesn’t use it up. When you select Reveal, the server deletes the encrypted copy before sending it. If the transfer fails, you can’t retry. Unused links expire automatically."
 msgstr ""
 
@@ -312,4 +297,14 @@ msgstr ""
 #: lib/share_secret_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Your secret is never sent to the server in plain text. For each new link, your browser encrypts it with a fresh AES-256-GCM key. The server stores the encrypted text, a verifier and timestamps."
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "UnfoldOnce homepage"
+msgstr ""
+
+#: lib/share_secret_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "UnfoldOnce on GitHub"
 msgstr ""
