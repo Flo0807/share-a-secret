@@ -72,14 +72,14 @@ defmodule ShareSecret.MixProject do
 
       # Dev and Test
       {:esbuild, "== 0.10.1", runtime: Mix.env() == :dev},
-      {:tailwind, "== 0.5.2", runtime: Mix.env() == :dev},
+      {:tailwind, "== 0.5.3", runtime: Mix.env() == :dev},
       {:phoenix_live_reload, "== 1.7.0", only: :dev},
       {:tailwind_formatter, "== 0.4.3", only: [:dev, :test], runtime: false},
       {:credo, "== 1.7.19", only: [:dev, :test], runtime: false},
       {:floki, "== 0.38.5", only: :test},
       {:lazy_html, "== 0.1.17", only: :test},
       {:igniter, "== 0.9.0", only: [:dev, :test]},
-      {:tidewave, "== 0.9.2", only: [:dev]},
+      {:tidewave, "== 0.9.3", only: [:dev]},
       {:phoenix_test, "== 0.14.0", only: :test, runtime: false},
       {:phoenix_test_playwright, "== 0.19.0", only: :test, runtime: false},
       {:a11y_audit, "== 0.6.0", only: :test}
