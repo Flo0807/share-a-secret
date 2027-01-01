@@ -54,6 +54,10 @@ defmodule UnfoldOnceWeb.Browser.A11yTest do
     |> click_link("Privacy Policy")
     |> assert_has("#static-page-privacy[aria-current='page']")
     |> assert_a11y()
+    |> Playwright.press("#theme-picker", "Enter")
+    |> Playwright.press("#theme-dark", "Enter")
+    |> assert_has("html[data-theme=dark]")
+    |> assert_a11y()
     |> assert_bottom_navigation()
   end
 

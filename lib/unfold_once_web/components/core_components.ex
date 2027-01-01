@@ -30,7 +30,7 @@ defmodule UnfoldOnceWeb.CoreComponents do
   end
 
   def text_link_classes do
-    "inline-flex items-center text-[15px] font-[630] text-accent underline-offset-4 transition-colors duration-180 hover:underline"
+    "inline-flex items-center text-[15px] font-[630] text-accent underline-offset-4 hover:underline"
   end
 
   @doc "Shared Tailwind styles for primary buttons."
