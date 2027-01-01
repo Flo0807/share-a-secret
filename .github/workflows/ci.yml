@@ -39,10 +39,6 @@ jobs:
           cache-dependency-path: "./assets/package-lock.json"
           node-version: 26
 
-      - name: Install npm dependencies
-        run: npm ci
-        working-directory: ./assets
-
       - name: Restore the deps and _build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: restore-cache
@@ -67,7 +63,7 @@ jobs:
       - name: Compile
         run: mix compile --warnings-as-errors --force
 
-      - name: Setup assets
+      - name: Install npm dependencies and set up assets
         run: mix assets.setup
 
       - name: Build assets
@@ -76,8 +72,16 @@ jobs:
       - name: Check Formatting (Elixir)
         run: mix format --check-formatted
 
-      - name: Check Formatting (JS)
-        run: npm run lint:standard
+      - name: Check TypeScript
+        run: npm run typecheck
+        working-directory: ./assets
+
+      - name: Lint and check TypeScript formatting
+        run: npm run lint
+        working-directory: ./assets
+
+      - name: Run TypeScript tests
+        run: npm test
         working-directory: ./assets
 
       - name: Gettext

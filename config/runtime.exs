@@ -53,6 +53,14 @@ if config_env() == :prod do
   host = System.get_env("PHX_HOST") || "example.com"
   port = String.to_integer(System.get_env("PORT") || "4000")
 
+  trust_proxy_headers? = System.get_env("TRUST_PROXY_HEADERS") in ~w(true 1)
+
+  config :share_secret, :trust_proxy_headers, trust_proxy_headers?
+  # Fly appends the app address after the client address in X-Forwarded-For.
+  config :share_secret,
+         :forwarded_for_position,
+         if(System.get_env("FLY_APP_NAME"), do: -2, else: -1)
+
   config :share_secret, ShareSecretWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
@@ -89,11 +97,4 @@ if config_env() == :prod do
   # "priv/ssl/server.key". For all supported SSL configuration
   # options, see https://hexdocs.pm/plug/Plug.SSL.html#configure/1
   #
-  # We also recommend setting `force_ssl` in your endpoint, ensuring
-  # no data is ever sent via http, always redirecting to https:
-  #
-  #     config :share_secret, ShareSecretWeb.Endpoint,
-  #       force_ssl: [hsts: true]
-  #
-  # Check `Plug.SSL` for all available options in `force_ssl`.
 end
