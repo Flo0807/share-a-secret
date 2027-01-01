@@ -40,7 +40,8 @@ defmodule ShareSecretWeb.HomeLive.Index do
         %{"entries" => entries, "expiration" => expiration} = params,
         socket
       )
-      when is_list(entries) and is_integer(expiration) and map_size(params) == 2 do
+      when is_list(entries) and is_integer(expiration) and
+             map_size(params) == 2 do
     with true <- RateLimiter.allow?(socket.assigns.rate_limit_key, rate_limit_cost(entries)),
          {:ok, _ids} <- Secrets.create_encrypted_secrets(entries, expiration) do
       {:reply, %{ok: true}, socket}
@@ -55,6 +56,24 @@ defmodule ShareSecretWeb.HomeLive.Index do
 
   def handle_event("create-encrypted-secrets", _params, socket) do
     {:reply, %{ok: false, reason: "invalid_request"}, socket}
+  end
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :icon, :string, required: true
+
+  defp count_button(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      type="button"
+      class="size-10 rounded-[9px] justify-self-center max-[366px]:w-[30px] max-[991px]:w-[34px] enabled:hover:bg-wash enabled:hover:text-accent disabled:text-quiet disabled:opacity-65"
+      disabled
+      aria-label={@label}
+    >
+      <.icon name={@icon} class="size-5" />
+    </button>
+    """
   end
 
   defp rate_limit_cost(entries), do: entries |> length() |> max(1) |> min(@max_links)

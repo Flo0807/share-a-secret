@@ -1,9 +1,16 @@
-<Layouts.app flash={@flash}>
-  <h1 class="text-3xl">
+<Layouts.app flash={@flash} page={:recipient}>
+  <h1 class={title_classes(:recipient)}>
     {gettext("Reveal a secret")}
   </h1>
 
-  <.alert :if={@error} id="invalid-link-error" class="mt-4" type={:error} text={@error} />
+  <.alert
+    :if={@error}
+    id="invalid-link-error"
+    role="alert"
+    class="mt-4"
+    type={:error}
+    text={@error}
+  />
 
   <div
     :if={!@error && @mode == :client}
@@ -27,6 +34,7 @@
 
     <.alert
       id="reveal-secret-error"
+      tabindex="-1"
       role="alert"
       type={:error}
       text={
@@ -41,21 +49,24 @@
     <div class="mt-6">
       <button
         id="reveal-secret-button"
-        class="btn btn-primary"
+        aria-describedby="reveal-secret-notice"
+        class={action_classes(:regular)}
         type="button"
         data-secret-reveal-target="button"
         disabled
       >
         {gettext("Reveal")}
-        <span
-          id="reveal-secret-loading"
-          class="loading loading-spinner"
-          data-secret-reveal-target="loading"
-          hidden
-        ></span>
+        <.spinner large id="reveal-secret-loading" data-secret-reveal-target="loading" />
       </button>
 
-      <div id="secret-output" data-secret-reveal-target="output" hidden>
+      <div
+        id="secret-output"
+        role="region"
+        aria-label={gettext("Secret revealed")}
+        tabindex="-1"
+        data-secret-reveal-target="output"
+        hidden
+      >
         <.secret_output />
       </div>
 
@@ -71,6 +82,8 @@
 
   <div :if={!@error && @mode == :legacy} class="mt-4">
     <.alert
+      :if={!@secret}
+      id="legacy-reveal-notice"
       type={:info}
       text={
         gettext(
@@ -80,12 +93,22 @@
     />
 
     <div class="mt-6">
-      <.secret_output :if={@secret} value={@secret} />
+      <div
+        :if={@secret}
+        id="secret-output"
+        role="region"
+        aria-label={gettext("Secret revealed")}
+        tabindex="-1"
+        phx-mounted={JS.focus()}
+      >
+        <.secret_output value={@secret} />
+      </div>
 
       <button
         :if={!@secret}
         id="reveal-legacy-secret-button"
-        class="btn btn-primary"
+        aria-describedby="legacy-reveal-notice"
+        class={action_classes(:regular)}
         type="button"
         phx-click="reveal-legacy-secret"
       >

@@ -8,6 +8,98 @@ defmodule ShareSecretWeb.CoreComponents do
 
   alias Phoenix.LiveView.JS
 
+  def panel_classes do
+    "w-full min-w-0 scroll-mt-18 rounded-[20px] border border-line/75 bg-paper p-[clamp(20px,5vw,32px)] shadow-panel max-[601px]:rounded-2xl"
+  end
+
+  def icon_action_classes(tone \\ :default) do
+    [
+      "grid size-10 place-items-center rounded-full transition-colors duration-180 not-disabled:hover:bg-wash",
+      if(tone == :quiet, do: "text-quiet", else: "not-disabled:hover:text-accent")
+    ]
+  end
+
+  def title_classes(page) do
+    [
+      "text-[21px] font-[720] tracking-[-0.035em]",
+      case page do
+        :home -> "max-[768px]:text-[19px] max-[366px]:text-[17px]"
+        :recipient -> "leading-[1.2]"
+      end
+    ]
+  end
+
+  def text_link_classes do
+    "inline-flex items-center text-[15px] font-[630] text-accent underline-offset-4 transition-colors duration-180 hover:underline"
+  end
+
+  @doc "Shared Tailwind styles for primary buttons."
+  def action_classes(variant) do
+    [
+      "inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#2855df] bg-[#315fee]",
+      "text-base font-[650] tracking-[-0.01em] text-white shadow-action select-none",
+      "transition-[background-color,box-shadow,translate] duration-200 not-disabled:hover:-translate-y-px not-disabled:hover:bg-[#214fdb] not-disabled:hover:shadow-action-hover",
+      case variant do
+        :submit ->
+          "min-h-[50px] w-full px-5 enabled:active:translate-y-px disabled:opacity-[.68] md:min-h-[54px]"
+
+        :regular ->
+          "min-h-[54px] px-5 align-middle text-shadow-[0_0.5px_#ffffff26]"
+
+        :compact ->
+          "min-h-[46px] px-3 align-middle"
+      end
+    ]
+  end
+
+  @doc "Common field borders and focus treatment, including the composite link counter."
+  def field_classes(kind) do
+    [
+      "w-full min-w-0 rounded-xl border border-field-border text-base text-ink transition-[box-shadow,border-color]",
+      "field-focus:border-accent field-focus:shadow-field-focus field-focus:outline-2 field-focus:outline-offset-1 field-focus:outline-accent",
+      kind != :stepper && "block",
+      case kind do
+        :stepper ->
+          "grid h-12 grid-cols-[44px_minmax(0,1fr)_44px] items-center bg-paper max-[991px]:grid-cols-[36px_minmax(0,1fr)_36px] max-[366px]:grid-cols-[32px_minmax(0,1fr)_32px]"
+
+        :select ->
+          "h-12 bg-paper px-3"
+
+        kind when kind in [:textarea, :output] ->
+          [
+            "mt-[15px] min-h-36 max-h-[230px] resize-y appearance-none bg-field px-4 py-[15px] align-middle leading-[1.55]",
+            if(kind == :output,
+              do: "shadow-inset-field",
+              else:
+                "placeholder:text-quiet placeholder:opacity-95 max-md:mt-[13px] max-md:min-h-28 max-md:p-[13px]"
+            )
+          ]
+
+        :input ->
+          "h-[46px] appearance-none bg-field px-3 align-middle read-only:shadow-inset-field"
+      end
+    ]
+  end
+
+  attr :id, :string, required: true
+  attr :large, :boolean, default: false
+  attr :rest, :global
+
+  def spinner(assigns) do
+    ~H"""
+    <span
+      id={@id}
+      class={["shrink-0 rounded-full motion-safe:[animation-duration:800ms] motion-safe:animate-spin", spinner_size(@large)]}
+      aria-hidden="true"
+      hidden
+      {@rest}
+    ></span>
+    """
+  end
+
+  defp spinner_size(true), do: "size-6 border-[3px] border-white border-r-transparent"
+  defp spinner_size(false), do: "size-[17px] border-2 border-white/50 border-t-white"
+
   @doc """
   Renders an input with label.
 
@@ -37,7 +129,7 @@ defmodule ShareSecretWeb.CoreComponents do
   attr :label, :string, default: nil
   attr :value, :any
 
-  attr :class, :string, default: nil, doc: "the input class to use over defaults"
+  attr :class, :any, default: nil, doc: "the input classes to use over defaults"
   attr :error_class, :string, default: nil, doc: "the input error class to use over defaults"
 
   attr :type, :string,
@@ -78,17 +170,17 @@ defmodule ShareSecretWeb.CoreComponents do
       end)
 
     ~H"""
-    <div class="fieldset">
-      <label>
+    <div class="min-w-0">
+      <label class="block min-w-0">
         <input type="hidden" name={@name} value="false" disabled={@rest[:disabled]} />
-        <span class="label">
+        <span class="text-ink inline-flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             id={@id}
             name={@name}
             value="true"
             checked={@checked}
-            class={@class || "checkbox checkbox-sm"}
+            class={@class || "size-5 accent-accent rounded"}
             {@rest}
           />{@label}
         </span>
@@ -100,13 +192,13 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def input(%{type: "select"} = assigns) do
     ~H"""
-    <div class="fieldset">
-      <label>
-        <span :if={@label} class="label text-base-content mb-2">{@label}</span>
+    <div class="min-w-0">
+      <label class="block min-w-0">
+        <span :if={@label} class="text-ink mb-2 block text-sm font-semibold">{@label}</span>
         <select
           id={@id}
           name={@name}
-          class={[@class || "select w-full", @errors != [] && (@error_class || "select-error")]}
+          class={[@class || field_classes(:select), @errors != [] && (@error_class || "border-invalid!")]}
           multiple={@multiple}
           {@rest}
         >
@@ -121,14 +213,14 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def input(%{type: "textarea"} = assigns) do
     ~H"""
-    <div class="fieldset">
-      <label>
-        <span :if={@label} class="label text-base-content mb-2">{@label}</span>
+    <div class="min-w-0">
+      <label class="block min-w-0">
+        <span :if={@label} class="text-ink mb-2 block text-sm font-semibold">{@label}</span>
         <textarea
           id={@id}
           phx-hook="DynamicTextArea"
           name={@name}
-          class={[@class || "h-[100px] textarea w-full", @errors != [] && (@error_class || "textarea-error")]}
+          class={[@class || field_classes(:textarea), @errors != [] && (@error_class || "border-invalid!")]}
           data-min-height={100}
           {@rest}
         >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
@@ -141,15 +233,15 @@ defmodule ShareSecretWeb.CoreComponents do
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div class="fieldset">
-      <label>
-        <span :if={@label} class="label text-base-content mb-2">{@label}</span>
+    <div class="min-w-0">
+      <label class="block min-w-0">
+        <span :if={@label} class="text-ink mb-2 block text-sm font-semibold">{@label}</span>
         <input
           type={@type}
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
-          class={[@class || "input w-full", @errors != [] && (@error_class || "input-error")]}
+          class={[@class || field_classes(:input), @errors != [] && (@error_class || "border-invalid!")]}
           {@rest}
         />
       </label>
@@ -165,7 +257,7 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def error(assigns) do
     ~H"""
-    <p class="text-error mt-1.5 flex items-center gap-2 text-sm">
+    <p class="text-invalid mt-1.5 flex items-center gap-2 text-sm">
       <.icon name="hero-exclamation-circle-solid" class="size-5" />
       {render_slot(@inner_block)}
     </p>
@@ -176,68 +268,39 @@ defmodule ShareSecretWeb.CoreComponents do
   Renders a secret link with a copy button.
   """
   attr :id, :string, required: true, doc: "unique id for the link"
+  attr :number, :integer, required: true
   attr :class, :string, default: nil, doc: "extra class to be added to the link"
   attr :rest, :global, doc: "additional attributes for the link input"
 
   def secret_link(assigns) do
     ~H"""
-    <div class={["flex space-x-2", @class]}>
+    <div class={["grid-cols-[minmax(0,1fr)_auto] grid gap-x-2", @class]}>
       <input
         id={@id}
         type="text"
-        class="input input-bordered w-full"
-        aria-label={gettext("Secret link %{id}", %{id: @id})}
+        class={field_classes(:input)}
+        aria-label={gettext("Secret link %{number}", number: @number)}
         autocomplete="off"
         spellcheck="false"
         readonly
         {@rest}
       />
 
-      <div class="tooltip" data-tip={gettext("Copy")}>
-        <.copy_to_clipboard
-          id={"copy-#{@id}"}
-          class="btn btn-neutral"
-          aria-label={gettext("Copy %{id}", %{id: @id})}
-          clipboard_element_id={@id}
-        >
-          <:active>
-            <.icon class="text-success" name="hero-clipboard-document-check" />
-          </:active>
-          <:idle>
-            <.icon name="hero-clipboard" />
-          </:idle>
-        </.copy_to_clipboard>
-      </div>
+      <.copy_to_clipboard
+        id={"copy-#{@id}"}
+        compact
+        tooltip={gettext("Copy")}
+        aria-label={gettext("Copy link %{number}", number: @number)}
+        clipboard_element_id={@id}
+      >
+        <:active>
+          <.icon name="hero-clipboard-document-check" />
+        </:active>
+        <:idle>
+          <.icon name="hero-clipboard" />
+        </:idle>
+      </.copy_to_clipboard>
     </div>
-    """
-  end
-
-  @doc """
-  Renders a modal.
-  """
-  attr :id, :string, required: true, doc: "the unique id of the modal"
-  attr :header, :string, default: nil, doc: "the modal header"
-
-  slot :inner_block, doc: "the inner block that renders the modal content"
-
-  def modal(assigns) do
-    ~H"""
-    <dialog id={@id} class="modal">
-      <div class="modal-box">
-        <form method="dialog">
-          <button class="btn btn-sm btn-circle btn-ghost absolute top-2 right-2">✕</button>
-        </form>
-        <h3 if={@header} class="text-base-content text-lg font-bold">
-          {@header}
-        </h3>
-        {render_slot(@inner_block)}
-      </div>
-      <form method="dialog" class="modal-backdrop">
-        <button>
-          {gettext("close")}
-        </button>
-      </form>
-    </dialog>
     """
   end
 
@@ -246,41 +309,38 @@ defmodule ShareSecretWeb.CoreComponents do
   """
   attr :type, :atom, required: true, values: [:error, :info, :warning], doc: "alert type"
   attr :text, :string, required: true, doc: "text to be displayed in the alert"
+  attr :prominent, :boolean, default: false
   attr :class, :string, default: nil, doc: "extra class to be added to the alert"
   attr :rest, :global
 
-  def alert(%{type: :error} = assigns) do
+  def alert(assigns) do
     ~H"""
-    <div class={["alert alert-error", @class]} {@rest}>
-      <.icon name="hero-exclamation-triangle" />
-      <p>
-        {@text}
-      </p>
+    <div
+      class={["grid-cols-[auto_1fr] shadow-message grid items-center gap-4 rounded-lg px-4 py-3 text-sm", message_classes(@type, @prominent), @class]}
+      {@rest}
+    >
+      <.icon name={
+        if @type == :info, do: "hero-information-circle", else: "hero-exclamation-triangle"
+      } />
+      <p>{@text}</p>
     </div>
     """
   end
 
-  def alert(%{type: :info} = assigns) do
-    ~H"""
-    <div class={["alert alert-info", @class]} {@rest}>
-      <.icon name="hero-information-circle" />
-      <p>
-        {@text}
-      </p>
-    </div>
-    """
+  defp message_classes(:error, prominent) do
+    [
+      "[--message-edge:oklch(56.8%_0.1552_13.428/0.2)]",
+      if(prominent,
+        do: "border border-danger-surface bg-danger-surface text-on-danger",
+        else: "bg-[#ffe6e6] text-[#892326] leading-[1.6]"
+      )
+    ]
   end
 
-  def alert(%{type: :warning} = assigns) do
-    ~H"""
-    <div class={["alert alert-warning", @class]} {@rest}>
-      <.icon name="hero-exclamation-triangle" />
-      <p>
-        {@text}
-      </p>
-    </div>
-    """
-  end
+  defp message_classes(:info, _),
+    do: "leading-[1.6] bg-wash text-body [--message-edge:oklch(59.2%_0.128_232.661/0.2)]"
+
+  defp message_classes(:warning, _), do: "bg-amber-100 text-amber-950 [--message-edge:#d9770633]"
 
   @doc """
   Renders a [Heroicon](https://heroicons.com).
@@ -305,7 +365,7 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def icon(%{name: "hero-" <> _} = assigns) do
     ~H"""
-    <span class={[@name, @class]} />
+    <span class={[@name, "forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText] forced-colors:in-[button:disabled]:bg-[GrayText]", @class]} />
     """
   end
 
@@ -323,148 +383,14 @@ defmodule ShareSecretWeb.CoreComponents do
     """
   end
 
-  @doc """
-  Renders the logo icon.
-  """
-  attr :class, :string, default: nil, doc: "extra class to be added to the icon"
-
-  def logo_icon(assigns) do
-    ~H"""
-    <svg class={@class} viewBox="137.54 138.16 762.29 770.42">
-      <path d="M490 138.7c-49.5 4.9-90.9 16.8-136.5 39.3-41.8 20.6-70.8 41.3-102.5 73-38.4 38.5-65.9 79.4-85 126.5-13.6 33.6-22.1 67.3-27.2 107-1.9 15.3-1.6 62.7.5 80.3 11.3 92.7 47.9 168.8 112.1 232.7 29.7 29.6 55.7 48.2 95.9 68.6 44.2 22.4 81.4 34.2 128.2 40.5 20.5 2.8 67 2.6 87.2-.4 57.8-8.5 110.9-28.5 162.3-61.2 22.9-14.5 39.6-27.7 59.4-47 69.2-67.3 107.8-152.9 114.7-254.5 5.2-77.6-17.8-163.9-61.4-229.5-33.7-50.7-77.5-92.6-128.2-122.4-50.6-29.8-104.4-47.7-158.5-52.6-10.5-.9-52.6-1.2-61-.3zm56.5 18.1c18.5 4 37.4 12.9 48.5 22.9 3.2 2.9 6.5 5.3 7.2 5.3 5 0 33.6 10.2 52.2 18.6 73.2 33.2 135.8 92.6 171.1 162.5 20.6 40.7 31.2 75.6 36.7 120.9 1.7 13.5 1.6 55.2 0 69.5-8.7 74.8-32.4 133.2-75.7 186.5-43 53-101.4 92.7-168.7 114.9-9.2 3.1-9.8 3.4-12.3 7.7-6.2 10.5-18.5 19.5-31.1 22.8-8.7 2.3-101.9 2.4-110.3.1-12.2-3.2-24.1-11.8-30.7-22.2-3.3-5.1-3.5-5.2-13.6-8.3-14.9-4.6-29.3-10.3-45.6-18.1-38.4-18.3-69.3-39.9-98.2-68.9-55.4-55.3-85.8-115.6-98.9-195.6-10.2-62.7-1.1-130.9 25.6-192.3 22.6-51.9 63.1-102.8 109.8-137.8 36-26.9 80.8-49.8 115.5-58.9 6.8-1.8 10.3-3.3 12.5-5.3 12-11.3 36.3-21.8 59.5-25.6 11.4-1.9 34.5-1.2 46.5 1.3z" /><path d="M531 171.7c-6.3.6-15.4 3.5-23.1 7.3-7.1 3.5-16.9 8.9-16.9 9.4 0 .1 3.9-.2 8.8-.7 10.4-1 28-.2 39.3 1.8 4.5.8 8.3 1.6 8.5 1.8.2.2-7.8 1.8-17.9 3.6-42.7 7.7-65.5 14.4-86.8 25.2-12 6.1-21.1 14.5-23 21-2.3 7.6-1.7 42.7.9 58.7L423 313l-3.9 3.9c-8.4 8.4-9.5 23.8-2.8 37.3 4 8.2 12.2 16.9 20.1 21.5 4.6 2.6 5.1 3.4 8.5 11.8 6.5 16.1 16.4 31 30 44.8 21.8 22.4 43.7 27.5 67.2 15.7 19.9-10.1 43.5-40 51.6-65.4.7-2.1 2.7-4 7.4-6.8 15.7-9.4 26.3-27.6 24.4-42.3-.7-6.3-4.5-14.7-8.1-18l-2.7-2.5 1.7-10.3c3.8-23.6 4.4-52.7 1.4-63-.7-2.1-2.8-5.6-4.7-7.8l-3.6-3.9-15 3.9c-15.6 4.1-34.3 10.3-43.9 14.5-3.1 1.4-5.6 2.3-5.6 2.1 0-.2 3.9-2.8 8.8-5.8 10.8-6.8 25.1-13.9 41-20.2 6.7-2.7 12.2-5.2 12.2-5.5 0-1.7-8.2-13.1-13.4-18.7-7.8-8.4-16.5-14.8-26.1-19.3-11.4-5.4-26.3-8.3-36.5-7.3zm16.9 36.7c-.2.3-13.7 5.3-29.9 11.2-16.2 5.9-34.2 12.7-40 15.1-12.8 5.5-35.1 16.5-39.1 19.4-4.9 3.4-4.3 1.6 1.6-4.9 20.7-22.8 62.7-39.5 103.4-41 2.4-.1 4.2 0 4 .2zM600.4 316c.1 23.8-.2 30-1.7 37.4-3.6 17.6-8.5 29.9-16 40.1-2.4 3.2-2.8 3.5-2.3 1.5.4-1.4 2.6-11.7 5.1-23 7.1-33.1 11.2-60.9 12.3-83 .6-13.1.6-13.3 1.5-7.5.6 3.3 1 18.8 1.1 34.5z" /><path d="M586.6 426.5c-3.4 5.2-17.2 19.9-23.5 25.1-7.8 6.5-19.4 12.6-28.1 15-7.9 2.1-23.4 2.3-31 .5-7.8-1.9-17.2-6.3-24.3-11.5-6.2-4.4-20-18-26.9-26.5l-3.6-4.5-.6 8.5c-.3 4.6-.8 16.9-1.1 27.4l-.6 19 25.3 17c13.9 9.4 28.3 19.1 32.1 21.5 3.7 2.5 6.7 4.9 6.7 5.3 0 .8-3.6 6.1-17.9 26.1-2.7 3.9-4.7 7.5-4.4 8 .4.6 3.8 4.6 7.6 8.9l7 7.8-1.1 6.7c-.6 3.7-2.4 14-4 22.9-1.6 9-2.7 16.3-2.3 16.3.3 0 2.6-.7 5-1.6 10.4-3.6 27.7-3.6 38 .1 2.3.8 4.1 1.1 4.1.8 0-.4-1.9-10.7-4.2-23l-4.1-22.2 7.6-8.5c4.3-4.6 7.7-8.7 7.7-9 0-.4-4.4-6.6-9.8-13.9-5.4-7.3-10.7-14.6-12-16.3l-2.1-3.1 30.7-20.7c16.9-11.3 31.5-21.2 32.4-22 1.7-1.2 1.7-3.1.8-28.6-.6-15.1-1.2-27.5-1.4-27.7-.2-.2-1.1.8-2 2.2zM429.9 468.9c-.2.5-7.9 8.8-17.1 18.4-13.8 14.4-17.5 17.7-21.5 19.2-2.6 1-13.6 5.4-24.3 9.8-22.8 9.3-62 24.6-87.5 34.2-9.9 3.7-18.5 7.1-19.2 7.7-1 .8-2.5 6.5-9.3 35.3-8 33.7-16.9 75.6-18.5 86.5-.6 4.4-.3 4.9 8.2 18.2 31.1 48.6 62.9 79.9 109.5 108 21.1 12.7 57.3 29.8 72.6 34.3l2.2.6v-48.3c0-28.9.5-50.1 1.1-52.7 2.4-10.6 10.7-22.5 20.6-29.2l4.3-3v-17.1c0-19.2 1.2-26.2 6.3-36.3 3.1-6.3 7.1-12.2 9.5-14.2 1.3-1.1 1.1-2.1-1.3-7.5-11.4-26.3-23.6-67.8-29-99-3.1-18.1-4.3-30.3-4.9-49.7-.5-14.4-.9-17.7-1.7-15.2zM605.7 489.6c-.6 23.6-2.5 39.2-7.8 63.4-5 23-13.3 50.6-22 72.9l-4.8 12.4 4.4 6.2c10 13.9 12.5 23.5 12.5 47.7 0 9.3.4 16.8.9 16.8s4.3 3.2 8.5 7.1c9.5 8.9 14.1 17.5 15.7 29.4.6 4.9.9 24.8.7 51.8-.2 24-.2 43.7 0 43.7 2.1 0 31-12.6 44.8-19.6 45.3-22.9 78.3-48.4 109.4-84.9 10.6-12.3 14.5-17.6 27.5-37.1l10.3-15.3-2.3-11.8c-7.6-38.5-24.2-112.1-25.7-114-.5-.7-2.6-1.7-4.6-2.4-2-.6-7.5-2.6-12.2-4.4-4.7-1.9-21.8-8.3-38-14.3-27.8-10.4-74.8-29-79.3-31.4-1.8-.9-23.2-22.6-33.4-33.7l-4-4.5-.6 22z" /><path d="M506.4 630.5c-8.5 1.8-17.2 6.5-24.2 13-7.5 7-11.4 12.9-14.6 22.7-2.4 7.2-2.6 8.9-2.6 27.5 0 10.9-.3 20.7-.6 21.8-.3 1.2-2.3 2.8-5 3.9-6.3 2.6-13.6 10.2-17.6 18.3l-3.3 6.8-.3 50.1c-.3 49.2-.2 50.3 1.9 55.9 4.3 11.4 14.3 20.7 26.6 24.5 6.1 1.9 9.3 2 50.2 2 24 0 46.2-.4 49.4-1 13.2-2.1 24.8-10.6 30.6-22.5 3.4-6.9 4-15.1 4-57.5 0-44.4-.6-51.5-4.4-59.3-3.3-6.7-11.3-14.7-17.9-17.9l-4.6-2.2v-21.1c0-23.1-.9-28.7-5.8-37.9-3.8-7.1-16.4-19.5-23.2-22.8-11.5-5.7-25.3-7.2-38.6-4.3zm33.6 8.7c12.7 6 21.7 15.8 26.1 28.5 1.6 4.8 1.9 8.5 1.9 26.5V715h-97v-20.8c0-19.3.2-21.2 2.4-27.5 3.8-10.8 12.8-21.2 22.6-26.2 8.4-4.4 14.1-5.5 25.5-5.2 10.2.3 11.5.5 18.5 3.9zm4.7 95.7 22.1.6 4.4 3.1c2.6 1.9 5.4 5.3 7.1 8.4l2.7 5.2v43.2c0 27-.4 44.5-1.1 46.9-1.3 4.9-6.3 10.5-11.4 12.8-3.7 1.7-7.6 1.9-48.6 1.9-30.6 0-45.7-.4-48-1.1-4.3-1.5-9.5-6.3-12-11.2-1.9-3.7-2-6-1.9-48.9.1-49-.1-47.7 5.9-54.1 3.8-4.2 7.8-6 15.1-6.7 8.3-.9 37.4-1 65.7-.1z" /><path d="M508.6 650.6c-9.7 3.1-17 9.7-21.4 19.4-2.2 4.7-2.6 7.2-3 18.7l-.5 13.3H554l.2-7.8c.6-19.5-.9-25.5-8.3-33.7-6.9-7.5-14-10.7-24.4-11.2-5.3-.2-9.7.3-12.9 1.3zM515.1 760.2c-5 .8-10.4 4.6-13.2 9.2-3.7 6-2 16.6 3.6 22.2l2.7 2.7-2.7 16.6c-1.4 9.1-2.8 17.6-3.1 18.8l-.4 2.3h17c14.3 0 17-.2 17-1.5 0-.8-1.1-7.9-2.5-15.7-3.2-18.1-3.2-20.8-.1-23.7 13.6-12.8.9-34.3-18.3-30.9z" />
-    </svg>
-    """
-  end
-
-  @spec information_modal(any) :: Phoenix.LiveView.Rendered.t()
-  @doc """
-  Renders the information modal.
-  """
-
-  def information_modal(assigns) do
-    ~H"""
-    <.modal id="information_modal" header={gettext("How it works")}>
-      <div class="bg-base-100 text-base-content space-y-2">
-        <p class="mt-4">
-          <span class="font-semibold">Share a Secret</span>
-          {gettext(
-            "lets you securely share information with trusted people through a link. This can be anything - a message, a password or a piece of information you want to share discreetly."
-          )}
-        </p>
-        <p>
-          {gettext(
-            "Once you have entered a secret, you can configure how many links you need and how long the secret will be available. This will generate links that you can copy and give to trusted people. Once they have accessed the secret, the link is no longer valid."
-          )}
-        </p>
-        <p>
-          {gettext(
-            "Your browser encrypts the secret before sending it. The server stores only ciphertext, while the decryption key stays in the link fragment and is used only in the recipient's browser."
-          )}
-        </p>
-        <p>
-          {gettext(
-            "The complete links are never stored. Keep them private: anyone with a link can reveal its secret once, and a compromised browser or application script could still read it."
-          )}
-        </p>
-      </div>
-    </.modal>
-    """
-  end
-
-  @doc """
-  Renders the navbar.
-  """
-
-  def navbar(assigns) do
-    ~H"""
-    <nav class="navbar border-base-300 border-b">
-      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-2">
-        <div class="">
-          <.link href={~p"/"} aria-label={"Share a Secret – #{gettext("Homepage")}"}>
-            <span class="btn btn-ghost flex items-center space-x-1 normal-case">
-              <.logo_icon class="inline-block h-6 w-auto fill-current" />
-              <p class="hidden text-xl sm:block">Share a Secret</p>
-            </span>
-          </.link>
-        </div>
-
-        <div class="flex-none">
-          <div class="menu menu-horizontal items-center">
-            <div class="dropdown dropdown-end">
-              <label tabindex="0" class="btn btn-ghost text-sm normal-case">
-                {gettext("Theme")} <.icon name="hero-chevron-down" class="h-4 w-4" />
-              </label>
-              <div
-                tabindex="0"
-                class="dropdown-content z-[1] menu bg-base-200 rounded-box w-32 p-2 shadow"
-              >
-                <button
-                  id="theme-system"
-                  type="button"
-                  class="btn btn-sm mb-1 justify-start text-sm normal-case"
-                  data-set-theme=""
-                  data-act-class="btn-active"
-                  data-act-attribute="aria-pressed:true"
-                >
-                  <.icon name="hero-computer-desktop" class="mr-1 inline-block h-4 w-4" />
-                  {gettext("System")}
-                </button>
-
-                <button
-                  id="theme-light"
-                  type="button"
-                  class="btn btn-sm mb-1 justify-start text-sm normal-case"
-                  data-set-theme="light"
-                  data-act-class="btn-active"
-                  data-act-attribute="aria-pressed:true"
-                >
-                  <.icon name="hero-sun" class="mr-1 inline-block h-4 w-4" /> {gettext("Light")}
-                </button>
-
-                <button
-                  id="theme-dark"
-                  type="button"
-                  class="btn btn-sm justify-start text-sm normal-case"
-                  data-set-theme="dark"
-                  data-act-class="btn-active"
-                  data-act-attribute="aria-pressed:true"
-                >
-                  <.icon name="hero-moon" class="mr-1 inline-block h-4 w-4" /> {gettext("Dark")}
-                </button>
-              </div>
-            </div>
-
-            <.link
-              href="https://github.com/Flo0807/share-a-secret"
-              target="_blank"
-              aria-label={gettext("GitHub")}
-            >
-              <span class="btn btn-ghost">
-                <.github_icon class="inline-block h-6 w-6 fill-current" />
-              </span>
-            </.link>
-
-            <button
-              id="show-information-modal"
-              type="button"
-              class="btn btn-ghost"
-              aria-label={gettext("More information")}
-              phx-click={JS.set_attribute({"open", ""}, to: "#information_modal")}
-            >
-              <.icon name="hero-information-circle" class="h-6 w-6" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
-    """
-  end
-
   attr :id, :string, required: true, doc: "the unique id of the copy button"
 
   attr :clipboard_element_id, :string,
     required: true,
     doc: "the element id of the clipboard element"
+
+  attr :tooltip, :string, default: nil
+  attr :compact, :boolean, default: false
 
   attr :animation_duration, :integer,
     default: 1000,
@@ -479,43 +405,52 @@ defmodule ShareSecretWeb.CoreComponents do
 
   def copy_to_clipboard(assigns) do
     ~H"""
-    <button
-      id={@id}
-      type="button"
-      phx-hook="CopyToClipboard"
-      phx-click={
-        JS.dispatch("share-secret:copy-to-clipboard",
-          detail: %{sourceId: @clipboard_element_id}
-        )
-      }
-      data-copy-success={show_copy_notification(@id)}
-      data-copy-reset={hide_copy_notification(@id)}
-      data-copy-duration={@animation_duration}
-      class={@class}
-      {@rest}
-    >
-      <span id={"#{@id}-idle"}>
-        {render_slot(@idle)}
+    <div class={@tooltip && "copy-control relative"}>
+      <button
+        id={@id}
+        type="button"
+        phx-hook="CopyToClipboard"
+        data-copy-source={@clipboard_element_id}
+        data-copy-success={gettext("Copied to clipboard.")}
+        data-copy-error={gettext("Copy failed. Select the text and copy it manually.")}
+        data-copy-duration={@animation_duration}
+        class={["group/copy", action_classes(if @compact, do: :compact, else: :regular), @class]}
+        {@rest}
+      >
+        <span id={"#{@id}-idle"} class="group-aria-disabled/copy:hidden">
+          {render_slot(@idle)}
+        </span>
+        <span id={"#{@id}-active"} class="hidden group-aria-disabled/copy:inline">
+          {render_slot(@active)}
+        </span>
+      </button>
+      <span
+        :if={@tooltip}
+        aria-hidden="true"
+        class={copy_tooltip_classes()}
+      >
+        {@tooltip}
       </span>
-      <span id={"#{@id}-active"} class="hidden" aria-live="polite">
-        {render_slot(@active)}
-      </span>
-    </button>
+    </div>
+    <span
+      id={"#{@id}-status"}
+      class="text-[14px] text-body sr-only col-span-full block not-[.sr-only]:not-empty:mt-2"
+      role="status"
+      aria-atomic="true"
+    ></span>
     """
   end
 
-  defp show_copy_notification(id) do
-    %JS{}
-    |> JS.hide(to: "##{id}-idle")
-    |> JS.show(to: "##{id}-active", display: "inline")
-    |> JS.set_attribute({"disabled", "disabled"}, to: "##{id}")
-  end
-
-  defp hide_copy_notification(id) do
-    %JS{}
-    |> JS.hide(to: "##{id}-active")
-    |> JS.show(to: "##{id}-idle", display: "inline")
-    |> JS.remove_attribute("disabled", to: "##{id}")
+  defp copy_tooltip_classes do
+    [
+      "copy-tooltip pointer-events-none absolute bottom-[calc(100%+9px)] left-1/2 z-4 -translate-x-1/2",
+      "rounded-[7px] bg-ink px-2.5 py-[5px] text-[13px] leading-[1.4] font-semibold whitespace-nowrap text-paper",
+      "opacity-0 transition-opacity tooltip-visible:pointer-events-auto tooltip-visible:opacity-100",
+      # Bridge the gap so the tooltip stays open when the pointer moves onto it.
+      "before:absolute before:inset-x-0 before:top-full before:-bottom-2.5",
+      "after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:-translate-y-px",
+      "after:border-5 after:border-transparent after:border-t-ink forced-colors:border forced-colors:border-[CanvasText]"
+    ]
   end
 
   ## JS Commands

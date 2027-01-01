@@ -3,43 +3,58 @@
 @source "../js";
 @source "../../lib/share_secret_web";
 
-@plugin "daisyui" {
-  themes: light, dark --default --prefersdark;
-}
-
-@plugin "daisyui/theme" {
-  name: "light";
-  --color-secondary: oklch(68.011% 0.158 276.934);
-  --color-primary: oklch(0.488 0.243 264.376);
-}
-
-@plugin "daisyui/theme" {
-  name: "dark";
-  --color-primary: oklch(68.5% 0.169 237.323);
-  --color-secondary: oklch(68.011% 0.158 276.934);
-}
-
 @plugin "../vendor/heroicons.ts";
 
-@variant phx-click-loading ([".phx-click-loading&", ".phx-click-loading &"]);
-@variant phx-submit-loading ([".phx-submit-loading&", ".phx-submit-loading &"]);
-@variant phx-change-loading ([".phx-change-loading&", ".phx-change-loading &"]);
-
-html,
-body,
-[data-phx-main] {
-  padding: 0;
-  margin: 0;
-  width: 100vw;
-  height: 100vh;
-  height: var(--app-height);
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
-body>[data-phx-main]>footer {
-  position: sticky;
-  top: 100dvh;
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --color-ink: light-dark(#122549, #f4f7ff);
+  --color-body: light-dark(#364968, #d1dff9);
+  --color-quiet: light-dark(#546683, #afc0dd);
+  --color-invalid: light-dark(#be123c, #fda4af);
+  --color-accent: light-dark(#305de4, #95b7ff);
+  --color-line: light-dark(#d3dded, #3a4b70);
+  --color-field-border: light-dark(#8192ad, #6176a0);
+  --color-paper: light-dark(#fff, #12203b);
+  --color-canvas: light-dark(#f6f8fc, #0c1527);
+  --color-field: light-dark(#fbfcff, #0e1931);
+  --color-wash: light-dark(#f0f5ff, #182b50);
+  --color-danger-surface: oklch(71% 0.194 13.428);
+  --color-on-danger: oklch(27% 0.105 12.094);
+  --shadow-panel: 0 4px 16px #13285607, 0 1px 3px #13285605;
+  --shadow-action: 0 5px 12px #224ace21, inset 0 1px 0 #ffffff38;
+  --shadow-action-hover: 0 6px 16px #224ace30;
+  --shadow-field-focus: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --shadow-inset-field: inset 0 1px color-mix(in srgb, var(--color-ink) 2%, transparent), inset 0 -1px #ffffff1a;
+  --shadow-message: inset 0 3px 0 -2px #ffffff14, 0 1px var(--message-edge), 0 4px 3px -2px #00000014;
 }
 
-:root {
-  --app-height: 100%;
+@custom-variant dark {
+  &:where([data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+@custom-variant field-focus (&:is(:focus, :has(input:focus)));
+@custom-variant tooltip-visible (.copy-control:is(:hover, :has(:focus-visible)):not([data-dismissed]):has(button:not([aria-disabled=true])) &);
+
+@utility number-without-spinners {
+  appearance: textfield;
+  &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; }
+}
+
+@layer base {
+  button:enabled, select:enabled { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
 }

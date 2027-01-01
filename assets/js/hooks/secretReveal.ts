@@ -96,8 +96,10 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
       elements.output.hidden = false
       elements.notice.hidden = true
       elements.textarea.dispatchEvent(new Event('input', { bubbles: true }))
+      elements.output.focus()
     } catch {
       this.showError()
+      elements.error.focus()
     } finally {
       clearBytes(root)
       if (this.root === root) this.root = null
@@ -109,6 +111,7 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
     const elements = this.elements
 
     elements.button.disabled = loading || this.root === null
+    elements.button.ariaBusy = String(loading)
     elements.loading.hidden = !loading
   }
 

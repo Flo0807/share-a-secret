@@ -53,10 +53,10 @@ defmodule ShareSecretWeb.HomeLive.Show do
     ~H"""
     <.input
       id="secret-text"
+      class={field_classes(:output)}
       name={nil}
       type="textarea"
       value={@value}
-      class="textarea textarea-bordered h-[100px] w-full"
       aria-label={gettext("Revealed secret")}
       autocomplete="off"
       spellcheck="false"
@@ -65,21 +65,21 @@ defmodule ShareSecretWeb.HomeLive.Show do
     />
     <.copy_to_clipboard
       id="copy-secret"
-      class="btn btn-neutral mt-6"
+      class="mt-6"
       aria-label={gettext("Copy secret")}
       clipboard_element_id="secret-text"
     >
       <:active>
-        <div class="text-success flex items-center space-x-2">
-          <p>{gettext("Copy secret")}</p>
+        <span class="flex items-center space-x-2">
+          <span>{gettext("Copy secret")}</span>
           <.icon name="hero-clipboard-document-check" />
-        </div>
+        </span>
       </:active>
       <:idle>
-        <div class="flex items-center space-x-2">
-          <p>{gettext("Copy secret")}</p>
+        <span class="flex items-center space-x-2">
+          <span>{gettext("Copy secret")}</span>
           <.icon name="hero-clipboard" />
-        </div>
+        </span>
       </:idle>
     </.copy_to_clipboard>
     """

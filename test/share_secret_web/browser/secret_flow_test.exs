@@ -19,7 +19,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: secret_text)
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#generated-links-panel:not([hidden])")
       |> assert_has("#link-row-0:not([hidden])")
 
@@ -100,7 +100,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: "tamper-resistant")
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#link-row-0:not([hidden])")
 
     valid_link = element_value(session, "#link-0")
@@ -132,7 +132,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: "authenticate before displaying")
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#link-row-0:not([hidden])")
 
     link = element_value(session, "#link-0")
@@ -161,7 +161,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: "still available")
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#link-row-0:not([hidden])")
 
     uri = URI.parse(element_value(session, "#link-0"))
@@ -189,7 +189,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: oversized)
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#secret-input:invalid")
 
     assert element_value(session, "#secret-input") == oversized
@@ -240,7 +240,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
     session =
       conn
       |> visit(~p"/")
-      |> click_button("Generate links")
+      |> click_button("Generate link")
 
     assert_has(session, "#create-secret-form:not([hidden])")
     refute_has(session, "#generated-links-panel:not([hidden])")
@@ -259,7 +259,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
     )
 
     session
-    |> click_button("Generate links")
+    |> click_button("Generate link")
     |> assert_has("#create-secret-form:not([hidden])")
     |> refute_has("#generated-links-panel:not([hidden])")
   end
@@ -271,7 +271,7 @@ defmodule ShareSecretWeb.Browser.SecretFlowTest do
       conn
       |> visit(~p"/")
       |> fill_in("Enter your secret", with: secret_text)
-      |> click_button("Generate links")
+      |> click_button("Generate link")
       |> assert_has("#link-row-0:not([hidden])")
 
     link = element_value(session, "#link-0")
