@@ -155,7 +155,7 @@ defmodule UnfoldOnceWeb.Layouts do
       </.info_section>
       <.link
         id="encryption-protocol"
-        href="https://github.com/Flo0807/unfoldonce/blob/0.9.0/docs/client-encryption.md"
+        href="https://github.com/Flo0807/unfoldonce/blob/0.10.0/docs/client-encryption.md"
         class={[text_link_classes(), "mt-6 gap-1.5"]}
         target="_blank"
         rel="noopener noreferrer"

@@ -4,7 +4,7 @@ defmodule UnfoldOnce.MixProject do
   def project do
     [
       app: :unfold_once,
-      version: "0.9.0",
+      version: "0.10.0",
       elixir: "~> 1.16",
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),

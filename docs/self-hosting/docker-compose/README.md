@@ -1,6 +1,6 @@
 # Docker Compose
 
-This guide installs UnfoldOnce 0.9.0 with PostgreSQL 18 on one Linux
+This guide installs UnfoldOnce 0.10.0 with PostgreSQL 18 on one Linux
 AMD64 or ARM64 host. Use Docker Engine with Compose v2.24.4 or newer, OpenSSL,
 curl, a DNS record and an HTTPS proxy. Only the proxy should be publicly
 reachable. Review [security and access](../security.md) first.
