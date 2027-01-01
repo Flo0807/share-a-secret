@@ -6,7 +6,7 @@ enabling traffic.
 
 ## What the host can see
 
-New links use [browser-side encryption](../client-encryption.md). The root
+New links use [browser-side encryption](../client-encryption.md#legacy-migration). The root
 key travels in the `#v2.` fragment. The browser removes it before connecting
 to LiveView. The server stores ciphertext, an opaque ID, a claim verifier and
 metadata. It can observe sizes, addresses and timing. A database copy alone
