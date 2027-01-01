@@ -1,7 +1,7 @@
 import 'phoenix_html'
 import { Socket } from 'phoenix'
 import { LiveSocket } from 'phoenix_live_view'
-import { hooks as colocatedHooks } from 'phoenix-colocated/share_secret'
+import { hooks as colocatedHooks } from 'phoenix-colocated/unfold_once'
 import topbar from 'topbar'
 import { themeChange } from 'theme-change'
 import * as Hooks from './hooks/index.ts'

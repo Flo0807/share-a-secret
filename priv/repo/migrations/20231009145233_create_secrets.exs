@@ -1,4 +1,4 @@
-defmodule ShareSecret.Repo.Migrations.CreateSecrets do
+defmodule UnfoldOnce.Repo.Migrations.CreateSecrets do
   use Ecto.Migration
 
   def change do

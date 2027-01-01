@@ -1,4 +1,4 @@
-defmodule ShareSecret.Repo.Migrations.AddClientEncryptionFields do
+defmodule UnfoldOnce.Repo.Migrations.AddClientEncryptionFields do
   use Ecto.Migration
 
   def up do

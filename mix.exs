@@ -1,9 +1,9 @@
-defmodule ShareSecret.MixProject do
+defmodule UnfoldOnce.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :share_secret,
+      app: :unfold_once,
       version: "0.9.0",
       elixir: "~> 1.16",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -27,7 +27,7 @@ defmodule ShareSecret.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {ShareSecret.Application, []},
+      mod: {UnfoldOnce.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end

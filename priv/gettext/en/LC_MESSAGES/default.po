@@ -11,300 +11,300 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/unfold_once_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Copy"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Expiration"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "How it works"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.ex
+#: lib/unfold_once_web/live/home_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Invalid link. Check that you have entered the correct URL. This may also be an indication that the secret has already been revealed by someone else."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Number of links"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Once you have revealed the secret, you will no longer be able to access it using this URL."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Reveal"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Reveal a secret"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.ex
+#: lib/unfold_once_web/live/home_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} day"
 msgid_plural "%{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/share_secret_web/live/home_live/index.ex
+#: lib/unfold_once_web/live/home_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} hour"
 msgid_plural "%{count} hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/share_secret_web/live/home_live/index.ex
+#: lib/unfold_once_web/live/home_live/index.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "%{count} minute"
 msgid_plural "%{count} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/share_secret_web/live/home_live/index.ex
+#: lib/unfold_once_web/live/home_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} week"
 msgid_plural "%{count} weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Generate links"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Theme"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.ex
+#: lib/unfold_once_web/live/home_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Copy secret"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Enter your secret"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "System"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "JavaScript and Web Crypto are required to decrypt this secret."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "JavaScript and Web Crypto are required to encrypt secrets in your browser."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Unable to create the secret securely. Please try again."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Unable to reveal this secret. The link may be invalid, expired, or already used."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.ex
+#: lib/unfold_once_web/live/home_live/show.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Revealed secret"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Revealing deletes the secret immediately. If the connection fails, you may lose it. Keep the original link until you are ready."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "The secret must be at most 65,536 bytes in UTF-8."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open this page over HTTPS in a browser with Web Crypto support."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Too many links created. Wait a minute before trying again."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Copy before you leave this page. Anyone with the full link can reveal the secret once."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Create another secret"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Fewer links"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Generate link"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Hide secret"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Main navigation"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "More links"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Read the encryption protocol"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Ready to share"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Share a new secret"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Toggle secret visibility"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Type or paste your secret here…"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Each link works once."
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/index.html.heex
+#: lib/unfold_once_web/live/home_live/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Encrypted in your browser."
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Encryption in your browser"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "More information"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "One reveal per link"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "The key stays in the link"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Opening the link doesn’t use it up. When you select Reveal, the server deletes the encrypted copy before sending it. If the transfer fails, you can’t retry. Unused links expire automatically."
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Your browser uses HKDF-SHA-256 to derive two keys from the part after #, one for retrieval and one for decryption. It never sends that part to the server. Keep the full link private."
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/unfold_once_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Copied to clipboard."
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/unfold_once_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Copy failed. Select the text and copy it manually."
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/unfold_once_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Copy link %{number}"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Powered by"
 msgstr ""
 
-#: lib/share_secret_web/components/core_components.ex
+#: lib/unfold_once_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Secret link %{number}"
 msgstr ""
 
-#: lib/share_secret_web/live/home_live/show.html.heex
+#: lib/unfold_once_web/live/home_live/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Secret revealed"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Your secret is never sent to the server in plain text. For each new link, your browser encrypts it with a fresh AES-256-GCM key. The server stores the encrypted text, a verifier and timestamps."
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "UnfoldOnce homepage"
 msgstr ""
 
-#: lib/share_secret_web/components/layouts.ex
+#: lib/unfold_once_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "UnfoldOnce on GitHub"
 msgstr ""

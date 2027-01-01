@@ -1,7 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../css";
 @source "../js";
-@source "../../lib/share_secret_web";
+@source "../../lib/unfold_once_web";
 
 @plugin "../vendor/heroicons.ts";
 
