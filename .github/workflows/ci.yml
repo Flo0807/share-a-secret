@@ -259,7 +259,7 @@ jobs:
     name: Publish multi-architecture manifests
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     needs: build-push
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     permissions:
       contents: read
