@@ -90,3 +90,7 @@ scripts/test-self-hosting.sh unfoldonce:local
 Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`.
 
 Open [localhost:4000](http://localhost:4000/) to use the self-hosted app.
+
+To preview the demo's [optional Markdown pages](docs/self-hosting/README.md#optional-markdown-pages),
+run `STATIC_PAGES_DIR=demo/pages mix phx.server`. The public image ships without
+these files.

@@ -69,6 +69,8 @@ defmodule UnfoldOnce.MixProject do
       # Utilities
       {:gettext, "== 1.1.0"},
       {:jason, "== 1.4.5"},
+      {:mdex, "== 0.16.2"},
+      {:mdex_pure, "== 0.1.6"},
 
       # Dev and Test
       {:esbuild, "== 0.10.1", runtime: Mix.env() == :dev},

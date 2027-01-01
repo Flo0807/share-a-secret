@@ -3,6 +3,7 @@
 @source "../js";
 @source "../../lib/unfold_once_web";
 
+@plugin "@tailwindcss/typography";
 @plugin "../vendor/heroicons.ts";
 
 @font-face {

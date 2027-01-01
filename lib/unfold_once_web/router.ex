@@ -32,6 +32,8 @@ defmodule UnfoldOnceWeb.Router do
   scope "/", UnfoldOnceWeb do
     pipe_through :browser
 
+    get "/pages/:slug", StaticPageController, :show
+
     live_session :default do
       live "/", HomeLive.Index, :index
       live "/:id", HomeLive.Show, :show

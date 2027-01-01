@@ -52,11 +52,47 @@ loaded at startup. Do not paste rendered configurations into support requests.
 | `PORT` | Internal HTTP listener, default `4000`. Changing Compose's `APP_PORT` changes only the host binding. |
 | `POOL_SIZE` | Connections per instance, default `10`. Allow capacity for other clients and migrations. |
 | `ECTO_IPV6` | Set to `true` or `1` for IPv6 database connections. Defaults to IPv4. |
+| `STATIC_PAGES_DIR` | Optional directory containing Markdown pages. The app reads the files at startup. |
 
 On another platform, provision the database, run `/app/bin/migrate` to completion,
 [grant the runtime role access](database.md#grant-access-after-migration) and start
 `/app/bin/server` with the web URL. Route HTTPS and `/live/websocket` through the
 trusted proxy. A direct HTTP request for a browser page redirects to HTTPS.
+
+### Optional Markdown pages
+
+Set `STATIC_PAGES_DIR` to a directory readable by the app process. Add one
+Markdown file per page using a name such as `privacy.md` or
+`terms-of-service.md`. Names must use lowercase ASCII letters and digits, with
+optional single hyphens between those characters. The first line must be a
+level-one heading such as `# Privacy`. The plain text after `# ` supplies the page
+title and link label. The app renders the remaining Markdown at
+`/pages/<slug>`, for example `/pages/terms-of-service`.
+Pages are sorted by filename and appear in a separate row at the very bottom of
+the page. When `STATIC_PAGES_DIR` is unset or empty, no page links are shown.
+
+Restart the app after editing the files. A missing configured directory or a
+matching file without a title prevents startup. Only mount files intended for
+public access.
+
+For Docker Compose, add a read-only mount and the setting to the existing
+`app` service in a Compose override.
+
+```yaml
+services:
+  app:
+    environment:
+      STATIC_PAGES_DIR: /app/pages
+    volumes:
+      - type: bind
+        source: ./pages
+        target: /app/pages
+        read_only: true
+```
+
+The public image does not contain the demo pages. The Fly demo selects a
+separate Docker build target and includes its repository pages at
+`/app/pages`.
 
 ## Verify the deployment
 

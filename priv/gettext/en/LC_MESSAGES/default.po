@@ -308,3 +308,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "UnfoldOnce on GitHub"
 msgstr ""
+
+#: lib/unfold_once_web/components/layouts/root.html.heex
+#, elixir-autogen, elixir-format
+msgid "Additional pages"
+msgstr ""
+
+#: lib/unfold_once_web/controllers/static_page_html.ex
+#, elixir-autogen, elixir-format
+msgid "Back to UnfoldOnce"
+msgstr ""

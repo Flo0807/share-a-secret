@@ -33,6 +33,34 @@ defmodule UnfoldOnceWeb.Browser.A11yTest do
     |> assert_a11y()
   end
 
+  test "demo pages are accessible from a separate row at the end of the document", %{conn: conn} do
+    original = UnfoldOnce.StaticPages.all()
+    on_exit(fn -> Application.put_env(:unfold_once, :static_pages, original) end)
+    Application.put_env(:unfold_once, :static_pages, UnfoldOnce.StaticPages.load!("demo/pages"))
+
+    session =
+      conn
+      |> visit(~p"/")
+      |> assert_has("#static-pages #static-page-legal[target='_blank']")
+      |> assert_has("#static-pages #static-page-privacy[target='_blank']")
+      |> assert_a11y()
+
+    assert_bottom_navigation(session)
+
+    session
+    |> visit(~p"/pages/legal")
+    |> assert_has("#static-page-legal[aria-current='page']")
+    |> assert_a11y()
+    |> click_link("Privacy Policy")
+    |> assert_has("#static-page-privacy[aria-current='page']")
+    |> assert_a11y()
+    |> Playwright.press("#theme-picker", "Enter")
+    |> Playwright.press("#theme-dark", "Enter")
+    |> assert_has("html[data-theme=dark]")
+    |> assert_a11y()
+    |> assert_bottom_navigation()
+  end
+
   test "keyboard users can follow generated links, the reveal warning and the result", %{
     conn: conn
   } do
@@ -69,6 +97,21 @@ defmodule UnfoldOnceWeb.Browser.A11yTest do
     |> visit(link)
     |> assert_has("#invalid-link-error[role=alert]")
     |> assert_a11y()
+  end
+
+  defp assert_bottom_navigation(session) do
+    assert {:ok, true} =
+             Frame.evaluate(session.frame_id,
+               expression: """
+               (() => {
+                 const nav = document.querySelector('#static-pages').getBoundingClientRect()
+                 const footer = document.querySelector('footer').getBoundingClientRect()
+                 return nav.top >= footer.bottom &&
+                   Math.abs(nav.bottom + scrollY - document.documentElement.scrollHeight) < 1
+               })()
+               """,
+               timeout: @timeout
+             )
   end
 
   defp assert_a11y(session) do

@@ -20,6 +20,10 @@ if System.get_env("PHX_SERVER") do
   config :unfold_once, UnfoldOnceWeb.Endpoint, server: true
 end
 
+config :unfold_once,
+       :static_pages,
+       UnfoldOnce.StaticPages.load!(System.get_env("STATIC_PAGES_DIR"))
+
 if config_env() == :prod do
   env = System.get_env()
   database = UnfoldOnce.Runtime.database_options!(env)
