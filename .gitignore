@@ -23,7 +23,7 @@ erl_crash.dump
 /tmp/
 
 # Ignore package tarball (built via "mix hex.build").
-share_secret-*.tar
+unfold_once-*.tar
 
 # Ignore assets that are produced by build tools.
 /priv/static/assets/
@@ -37,3 +37,9 @@ npm-debug.log
 
 .DS_Store
 .elixir_ls
+
+# Local self-hosting settings and database archives
+.env
+*.dump
+/docs/self-hosting/proxies/traefik/certs/
+/docs/self-hosting/kubernetes/secret.yaml

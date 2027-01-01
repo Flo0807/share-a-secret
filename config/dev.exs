@@ -1,7 +1,7 @@
 import Config
 
 # Configure your database
-config :share_secret, ShareSecret.Repo,
+config :unfold_once, UnfoldOnce.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
@@ -16,7 +16,7 @@ config :share_secret, ShareSecret.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :share_secret, ShareSecretWeb.Endpoint,
+config :unfold_once, UnfoldOnceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: {0, 0, 0, 0}, port: String.to_integer(System.get_env("PORT") || "4000")],
@@ -53,17 +53,17 @@ config :share_secret, ShareSecretWeb.Endpoint,
 # different ports.
 
 # Watch static and templates for browser reloading.
-config :share_secret, ShareSecretWeb.Endpoint,
+config :unfold_once, UnfoldOnceWeb.Endpoint,
   live_reload: [
     patterns: [
       ~r"priv/static/.*(js|css|png|jpeg|jpg|gif|svg)$",
       ~r"priv/gettext/.*(po)$",
-      ~r"lib/share_secret_web/(?:controllers|live|components|router)/?.*\.(ex|heex)$"
+      ~r"lib/unfold_once_web/(?:controllers|live|components|router)/?.*\.(ex|heex)$"
     ]
   ]
 
 # Enable dev routes for dashboard and mailbox
-config :share_secret, dev_routes: true
+config :unfold_once, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

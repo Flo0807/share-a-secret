@@ -1,0 +1,36 @@
+# /etc/caddy/Caddyfile
+# Replace the hostname before loading this file.
+
+http://secrets.example.com {
+    log {
+        output discard
+    }
+
+    redir https://secrets.example.com{uri} 308
+}
+
+https://secrets.example.com {
+    # Do not retain request access logs: legacy links can contain a key in the
+    # query string, and Referer values can disclose the page that was visited.
+    log {
+        output discard
+    }
+
+    header {
+        >Strict-Transport-Security "max-age=31536000"
+        >Referrer-Policy "no-referrer"
+        >Cache-Control "no-store"
+        >X-Content-Type-Options "nosniff"
+    }
+
+    reverse_proxy 127.0.0.1:4000 {
+        # Caddy forwards WebSocket upgrades automatically. Use HTTP/1.1 to the
+        # Phoenix endpoint. Caddy ignores untrusted incoming X-Forwarded-* values
+        # and derives them from this connection; do not add a trusted proxy range
+        # unless a specific upstream proxy is controlled and allow-listed.
+        transport http {
+            versions 1.1
+        }
+        header_up Host secrets.example.com
+    }
+}

@@ -12,48 +12,37 @@ import Config
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/share_secret start
+#     PHX_SERVER=true bin/unfold_once start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :share_secret, ShareSecretWeb.Endpoint, server: true
+  config :unfold_once, UnfoldOnceWeb.Endpoint, server: true
 end
 
 if config_env() == :prod do
-  database_url =
-    System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+  env = System.get_env()
+  database = UnfoldOnce.Runtime.database_options!(env)
+  secret_key_base = UnfoldOnce.Runtime.secret!(env, "SECRET_KEY_BASE")
+  maybe_ipv6 = if env["ECTO_IPV6"] in ~w(true 1), do: [:inet6], else: []
 
-  maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
-
-  config :share_secret, ShareSecret.Repo,
-    # ssl: true,
-    url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    # For machines with several cores, consider starting multiple pools of `pool_size`
-    # pool_count: 4,
-    socket_options: maybe_ipv6
-
-  # The secret key base is used to sign/encrypt cookies and other secrets.
-  # A default value is used in config/dev.exs and config/test.exs but you
-  # want to use a different value for prod and you most likely don't want
-  # to check this value into version control, so we use an environment
-  # variable instead.
-  secret_key_base =
-    System.get_env("SECRET_KEY_BASE") ||
-      raise """
-      environment variable SECRET_KEY_BASE is missing.
-      You can generate one by calling: mix phx.gen.secret
-      """
+  config :unfold_once,
+         UnfoldOnce.Repo,
+         database ++
+           [pool_size: String.to_integer(env["POOL_SIZE"] || "10"), socket_options: maybe_ipv6]
 
   host = System.get_env("PHX_HOST") || "example.com"
   port = String.to_integer(System.get_env("PORT") || "4000")
 
-  config :share_secret, ShareSecretWeb.Endpoint,
+  trust_proxy_headers? = System.get_env("TRUST_PROXY_HEADERS") in ~w(true 1)
+
+  config :unfold_once, :trust_proxy_headers, trust_proxy_headers?
+  # Fly appends the app address after the client address in X-Forwarded-For.
+  config :unfold_once,
+         :forwarded_for_position,
+         if(System.get_env("FLY_APP_NAME"), do: -2, else: -1)
+
+  config :unfold_once, UnfoldOnceWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -70,7 +59,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :share_secret, ShareSecretWeb.Endpoint,
+  #     config :unfold_once, UnfoldOnceWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,
@@ -89,11 +78,4 @@ if config_env() == :prod do
   # "priv/ssl/server.key". For all supported SSL configuration
   # options, see https://hexdocs.pm/plug/Plug.SSL.html#configure/1
   #
-  # We also recommend setting `force_ssl` in your endpoint, ensuring
-  # no data is ever sent via http, always redirecting to https:
-  #
-  #     config :share_secret, ShareSecretWeb.Endpoint,
-  #       force_ssl: [hsts: true]
-  #
-  # Check `Plug.SSL` for all available options in `force_ssl`.
 end

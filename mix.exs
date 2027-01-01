@@ -1,10 +1,10 @@
-defmodule ShareSecret.MixProject do
+defmodule UnfoldOnce.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :share_secret,
-      version: "0.7.0",
+      app: :unfold_once,
+      version: "0.9.0",
       elixir: "~> 1.16",
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
@@ -27,7 +27,7 @@ defmodule ShareSecret.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {ShareSecret.Application, []},
+      mod: {UnfoldOnce.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -77,7 +77,6 @@ defmodule ShareSecret.MixProject do
       {:tailwind_formatter, "== 0.4.3", only: [:dev, :test], runtime: false},
       {:credo, "== 1.7.19", only: [:dev, :test], runtime: false},
       {:floki, "== 0.38.5", only: :test},
-      {:mox, "== 1.3.2", only: :test},
       {:lazy_html, "== 0.1.17", only: :test},
       {:igniter, "== 0.9.0", only: [:dev, :test]},
       {:tidewave, "== 0.9.3", only: [:dev]},
@@ -99,10 +98,18 @@ defmodule ShareSecret.MixProject do
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
-      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
+      "assets.setup": ["cmd npm ci --prefix assets", "esbuild.install --if-missing"],
       "assets.build": ["tailwind default", "esbuild default"],
       "assets.deploy": ["tailwind default --minify", "esbuild default --minify", "phx.digest"],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "cmd npm run typecheck --prefix assets",
+        "cmd npm run lint --prefix assets",
+        "cmd npm test --prefix assets",
+        "test"
+      ]
     ]
   end
 end

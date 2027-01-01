@@ -1,0 +1,119 @@
+<Layouts.app flash={@flash} page={:recipient}>
+  <h1 class={title_classes(:recipient)}>
+    {gettext("Reveal a secret")}
+  </h1>
+
+  <.alert
+    :if={@error}
+    id="invalid-link-error"
+    role="alert"
+    class="mt-4"
+    type={:error}
+    text={@error}
+  />
+
+  <div
+    :if={!@error && @mode == :client}
+    id="reveal-secret-root"
+    class="mt-4"
+    phx-hook="SecretReveal"
+    phx-update="ignore"
+    data-secret-id={@id}
+  >
+    <.alert
+      id="reveal-secret-notice"
+      type={:info}
+      text={
+        gettext(
+          "Revealing deletes the secret immediately. If the connection fails, you may lose it. Keep the original link until you are ready."
+        )
+      }
+      data-secret-reveal-target="notice"
+      hidden
+    />
+
+    <.alert
+      id="reveal-secret-error"
+      tabindex="-1"
+      role="alert"
+      type={:error}
+      text={
+        gettext(
+          "Unable to reveal this secret. The link may be invalid, expired, or already used."
+        )
+      }
+      data-secret-reveal-target="error"
+      hidden
+    />
+
+    <div class="mt-6">
+      <button
+        id="reveal-secret-button"
+        aria-describedby="reveal-secret-notice"
+        class={action_classes(:regular)}
+        type="button"
+        data-secret-reveal-target="button"
+        disabled
+      >
+        {gettext("Reveal")}
+        <.spinner large id="reveal-secret-loading" data-secret-reveal-target="loading" />
+      </button>
+
+      <div
+        id="secret-output"
+        role="region"
+        aria-label={gettext("Secret revealed")}
+        tabindex="-1"
+        data-secret-reveal-target="output"
+        hidden
+      >
+        <.secret_output />
+      </div>
+
+      <noscript>
+        <.alert
+          class="mt-4"
+          type={:error}
+          text={gettext("JavaScript and Web Crypto are required to decrypt this secret.")}
+        />
+      </noscript>
+    </div>
+  </div>
+
+  <div :if={!@error && @mode == :legacy} class="mt-4">
+    <.alert
+      :if={!@secret}
+      id="legacy-reveal-notice"
+      type={:info}
+      text={
+        gettext(
+          "Once you have revealed the secret, you will no longer be able to access it using this URL."
+        )
+      }
+    />
+
+    <div class="mt-6">
+      <div
+        :if={@secret}
+        id="secret-output"
+        role="region"
+        aria-label={gettext("Secret revealed")}
+        tabindex="-1"
+        phx-mounted={JS.focus()}
+      >
+        <.secret_output value={@secret} />
+      </div>
+
+      <button
+        :if={!@secret}
+        id="reveal-legacy-secret-button"
+        aria-describedby="legacy-reveal-notice"
+        class={action_classes(:regular)}
+        type="button"
+        phx-click="reveal-legacy-secret"
+      >
+        {gettext("Reveal")}
+      </button>
+    </div>
+  </div>
+</Layouts.app>

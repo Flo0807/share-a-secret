@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: unfoldonce
+  namespace: unfoldonce
+  labels:
+    app.kubernetes.io/name: unfoldonce
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/name: unfoldonce
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
