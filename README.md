@@ -1,6 +1,6 @@
 # Share a Secret
 
-**Demo:** [share-a-secret.fly.dev](https://share-a-secret.fly.dev/)
+**Demo:** [unfoldonce.fly.dev](https://unfoldonce.fly.dev/)
 
 Share a Secret is an open-source and self-hosted secret sharing platform.
 
