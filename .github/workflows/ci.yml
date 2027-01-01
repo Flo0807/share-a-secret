@@ -304,6 +304,7 @@ jobs:
 
   deploy:
     name: Deploy app to fly.io
+    environment: unfoldonce
     runs-on: ubuntu-latest
     needs: publish-manifests
     if: github.ref == 'refs/heads/main'

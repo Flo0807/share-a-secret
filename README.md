@@ -1,6 +1,6 @@
 # UnfoldOnce
 
-[Website](https://unfoldonce.com/) · [Live demo](https://share-a-secret.fly.dev/)
+[Website](https://unfoldonce.com/) · [Live demo](https://unfoldonce.fly.dev/)
 
 UnfoldOnce is an open-source, self-hosted app for sharing secrets through one-time links.
 
