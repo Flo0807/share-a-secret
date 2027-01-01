@@ -65,7 +65,7 @@ defmodule UnfoldOnce.Secrets do
   end
 
   @doc """
-  Stores already-encrypted v1 payloads without receiving plaintext or decryption keys.
+  Stores browser-encrypted payloads without receiving plaintext or decryption keys.
   """
   def create_encrypted_secrets(entries, expiration)
       when is_list(entries) and is_integer(expiration) do
@@ -80,7 +80,7 @@ defmodule UnfoldOnce.Secrets do
   def create_encrypted_secrets(_entries, _expiration), do: {:error, :invalid}
 
   @doc """
-  Atomically consumes a v1 secret when presented with its independent claim capability.
+  Atomically consumes a browser-encrypted secret when presented with its independent claim capability.
   """
   def claim_encrypted_secret(id, encoded_claim_key) do
     with true <- uuid?(id),

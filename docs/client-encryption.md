@@ -1,6 +1,6 @@
 # Client encryption protocol
 
-This document specifies version 2 of UnfoldOnce's browser encryption format. Version 1 links from the former Share a Secret release remain readable through an explicit legacy path. The `share-a-secret` strings used by version 1 are part of that protocol and must remain unchanged. New links use the `unfoldonce` domain separators documented below.
+This document specifies version 2 of UnfoldOnce's browser encryption format. Version 1 links from pre-release builds remain readable through an explicit legacy path. The `share-a-secret` strings used by version 1 are part of that protocol and must remain unchanged. New links use the `unfoldonce` domain separators documented below.
 
 ## Security properties
 
@@ -11,7 +11,7 @@ For new links, plaintext and the root encryption capability remain in the browse
 - a SHA-256 verifier for an independently derived, high-entropy claim capability;
 - expiry and creation timestamps.
 
-The server can observe record size, creation time, expiration, public ID, creation IP/network metadata, and reveal timing. It cannot decrypt a version 2 record from the stored values.
+The server can observe record size, creation time, expiration, public ID, creation IP/network metadata, and reveal timing. The stored values alone cannot decrypt a browser-encrypted record.
 
 This design does not make a hosted web application fully trustless. Whoever controls the JavaScript delivered to a browser can change it to capture plaintext or the fragment root. Browser extensions, clipboard managers, browser history, link previews, and compromised endpoints can also disclose a link or plaintext. Production deployments therefore require HTTPS/HSTS, the checked-in Content Security Policy, no third-party scripts or analytics, pinned dependencies, reviewed builds, and prompt security updates.
 
@@ -49,13 +49,13 @@ Reveal derives the claim key in the browser and sends it to the server. PostgreS
 
 The consume-before-return policy provides at-most-once delivery. A process crash, connection loss, or client decryption failure after the atomic delete can permanently lose the secret. Retrying delivery would weaken strict one-time semantics, so this tradeoff is intentional and must remain visible in product behavior.
 
-## Protocol compatibility and legacy migration
+## Legacy migration
 
 Version 2 uses only the `unfoldonce` domain separators. The browser never silently retries a failed version 2 operation with version 1 parameters. A version prefix selects exactly one parameter set. Unknown versions are rejected.
 
 Links with `#v1.<base64url-root>` use the original `share-a-secret/v1` parameters and can still be claimed while the server stores their version 1 envelope. New creation never emits a version 1 link. Version 1 and version 2 links use the same database envelope format and claim API, so no database migration is needed for this protocol rebrand.
 
-Rows created by older releases are version 0. Their links use a query-string key and are decrypted server-side. Version 0 reveal is isolated to a row-locked legacy path and cannot reveal client-encrypted rows. New creation uses only version 2. Legacy CBC records have no authentication tag. Invalid padding or invalid UTF-8 aborts the transaction, but this cannot guarantee that an incorrect key will always be detected. Avoid logging query strings at the proxy while legacy links are active.
+Rows created by 0.8.0 and earlier use database format 0. Their links use a query-string key and are decrypted server-side. Version 0 reveal is isolated to a row-locked legacy path and cannot reveal client-encrypted rows. New creation uses only version 2. Legacy CBC records have no authentication tag. Invalid padding or invalid UTF-8 aborts the transaction, but this cannot guarantee that an incorrect key will always be detected. Avoid logging query strings at the proxy while legacy links are active.
 
 Run the migration before switching traffic. Keep old instances out of the serving pool once version 2 links can be generated, since they cannot handle the new format. Legacy support can be removed 14 days after the last version 0 writer stops.
 

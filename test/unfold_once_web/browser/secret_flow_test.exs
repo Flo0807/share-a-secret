@@ -26,10 +26,10 @@ defmodule UnfoldOnceWeb.Browser.SecretFlowTest do
     secret_link = element_value(session, "#link-0")
     uri = URI.parse(secret_link)
     id = String.trim_leading(uri.path, "/")
-    root = String.trim_leading(uri.fragment, "v1.")
+    root = String.trim_leading(uri.fragment, "v2.")
 
     assert uri.query == nil
-    assert String.starts_with?(uri.fragment, "v1.")
+    assert String.starts_with?(uri.fragment, "v2.")
     refute_frames_contain(session, [secret_text, root], "create-encrypted-secrets")
     assert evaluate_js(session, "document.querySelector('#link-0').defaultValue") == ""
     assert evaluate_js(session, "document.querySelector('#secret-input').defaultValue") == ""
@@ -63,6 +63,49 @@ defmodule UnfoldOnceWeb.Browser.SecretFlowTest do
     |> visit(secret_link)
     |> assert_has("#invalid-link-error")
     |> refute_has("#reveal-secret-button")
+  end
+
+  test "a pre-release v1 link survives the rename and can only be claimed with its original version",
+       %{conn: conn} do
+    # Fixed browser fixture from the pre-rebrand build.
+    id = "123e4567-e89b-42d3-a456-426614174000"
+    root = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+
+    entry = %{
+      id: id,
+      payload: "Af_-_fz7-vn49_b19B7pLUjNfeoGG5LeWS0G9LnN0eVLIkKFBWoJGRoOd63pv7AVxSLjr-lbF1yQ",
+      claim_verifier: "9URLEMHDMbZwI2xKzigZU9UFkK9DQXJZ2Vm5Gd3Lo3s"
+    }
+
+    assert {:ok, [^id]} = UnfoldOnce.Secrets.create_encrypted_secrets([entry], 600)
+    install_websocket_recorder(conn)
+    path = ~p"/#{id}"
+
+    session =
+      conn
+      |> visit(path <> "#v2." <> root)
+      |> click_button("Reveal")
+      |> assert_has("#reveal-secret-error:not([hidden])")
+
+    assert Repo.get(Secret, id)
+
+    session =
+      session
+      |> visit(~p"/")
+      |> visit(path <> "#v1." <> root)
+      |> click_button("Reveal")
+      |> assert_has("#secret-output:not([hidden])")
+
+    assert element_value(session, "#secret-text") == "correct horse battery staple"
+    assert evaluate_js(session, "window.location.hash") == ""
+
+    refute_frames_contain(
+      session,
+      [root, "correct horse battery staple"],
+      "claim-encrypted-secret"
+    )
+
+    refute Repo.get(Secret, id)
   end
 
   test "multiple links have independent roots and can be revealed independently", %{conn: conn} do
@@ -104,10 +147,10 @@ defmodule UnfoldOnceWeb.Browser.SecretFlowTest do
       |> assert_has("#link-row-0:not([hidden])")
 
     valid_link = element_value(session, "#link-0")
-    %URI{fragment: "v1." <> root} = uri = URI.parse(valid_link)
+    %URI{fragment: "v2." <> root} = uri = URI.parse(valid_link)
     <<first, tail::binary>> = root
     replacement = if first == ?A, do: ?B, else: ?A
-    wrong_link = URI.to_string(%{uri | fragment: "v1." <> <<replacement>> <> tail})
+    wrong_link = URI.to_string(%{uri | fragment: "v2." <> <<replacement>> <> tail})
 
     session
     |> visit(wrong_link)
@@ -167,7 +210,7 @@ defmodule UnfoldOnceWeb.Browser.SecretFlowTest do
     uri = URI.parse(element_value(session, "#link-0"))
     id = String.trim_leading(uri.path, "/")
 
-    for fragment <- ["v2.invalid-root", nil] do
+    for fragment <- ["v2.invalid-root", "v3." <> String.slice(uri.fragment, 3..-1//1), nil] do
       session
       |> visit(~p"/")
       |> visit(URI.to_string(%{uri | fragment: fragment}))

@@ -106,23 +106,15 @@ export function parseSecretFragment(fragment: string | null): SecretFragment {
   }
   const value = fragment.startsWith('#') ? fragment.slice(1) : fragment
   const parts = value.split('.')
-  const versionMatch = parts[0]?.match(/^v([0-9]+)$/)
-  const version =
-    versionMatch === null || versionMatch === undefined ? NaN : Number(versionMatch[1])
-
-  if (
-    parts.length !== 2 ||
-    !Number.isInteger(version) ||
-    !Object.hasOwn(protocolParameters, version)
-  ) {
-    throw new Error('invalid secret fragment')
+  const [prefix, encodedRoot] = parts
+  if (parts.length !== 2) throw new Error('invalid secret fragment')
+  if (prefix === `v${PROTOCOL_VERSION}`) {
+    return { version: PROTOCOL_VERSION, root: base64UrlDecode(encodedRoot, ROOT_BYTES) }
   }
-
-  return { version, root: base64UrlDecode(parts[1], ROOT_BYTES) }
-}
-
-export function parseRootFragment(fragment: string | null): CryptoBytes {
-  return parseSecretFragment(fragment).root
+  if (prefix === `v${LEGACY_PROTOCOL_VERSION}`) {
+    return { version: LEGACY_PROTOCOL_VERSION, root: base64UrlDecode(encodedRoot, ROOT_BYTES) }
+  }
+  throw new Error('invalid secret fragment')
 }
 
 export function buildSecretUrl(origin: string, id: string, root: RootInput): string {

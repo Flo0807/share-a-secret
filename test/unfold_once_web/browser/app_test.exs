@@ -89,7 +89,7 @@ defmodule UnfoldOnceWeb.Browser.AppTest do
              {origin_uri.scheme, origin_uri.host, origin_uri.port}
 
     assert uri.query == nil
-    assert String.starts_with?(uri.fragment || "", "v1.")
+    assert String.starts_with?(uri.fragment || "", "v2.")
 
     session =
       session

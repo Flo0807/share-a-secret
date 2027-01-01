@@ -13,7 +13,7 @@ defmodule UnfoldOnceWeb.Endpoint do
   # Set :encryption_salt if you would also like to encrypt it.
   @session_options [
     store: :cookie,
-    key: "_secret_sharing_key",
+    key: "_unfold_once_key",
     signing_salt: "wlOAuRzr",
     same_site: "Lax",
     # Production is served over HTTPS, including when TLS terminates at a

@@ -13,7 +13,7 @@ test('captures and scrubs every fragment before LiveView can read it', () => {
   const calls: unknown[][] = []
   const browser: SecretFragmentBrowser = {
     location: {
-      hash: '#v1.sensitive-root',
+      hash: '#v2.sensitive-root',
       pathname: '/secret-id',
       search: '?legacy=value'
     },
@@ -26,7 +26,7 @@ test('captures and scrubs every fragment before LiveView can read it', () => {
   captureSecretFragment(browser)
 
   assert.deepEqual(calls, [[browser.history.state, '', '/secret-id?legacy=value']])
-  assert.equal(takeSecretFragment(), '#v1.sensitive-root')
+  assert.equal(takeSecretFragment(), '#v2.sensitive-root')
   assert.equal(takeSecretFragment(), null)
 })
 

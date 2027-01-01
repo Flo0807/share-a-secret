@@ -12,7 +12,6 @@ import {
   deriveClaimKey,
   LEGACY_PROTOCOL_VERSION,
   parseSecretFragment,
-  parseRootFragment,
   secretTooLarge,
   validSecretId
 } from './secretCrypto.ts'
@@ -158,7 +157,6 @@ describe('fragment URLs', () => {
     assert.equal(url.pathname, `/${id}`)
     assert.equal(url.search, '')
     assert.equal(url.hash.startsWith('#v2.'), true)
-    assert.deepEqual(parseRootFragment(url.hash), root)
     assert.deepEqual(parseSecretFragment(url.hash), { version: 2, root })
     assert.deepEqual(parseSecretFragment('#v1.' + base64UrlEncode(root)), {
       version: 1,
@@ -167,9 +165,10 @@ describe('fragment URLs', () => {
   })
 
   it('rejects unknown versions and malformed roots', () => {
-    assert.throws(() => parseRootFragment('#v3.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
-    assert.throws(() => parseRootFragment('#x2.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
-    assert.throws(() => parseRootFragment('#v1.short'))
-    assert.throws(() => parseRootFragment('#v1.key.extra'))
+    assert.throws(() => parseSecretFragment('#v3.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
+    assert.throws(() => parseSecretFragment('#x2.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
+    assert.throws(() => parseSecretFragment('v02.' + base64UrlEncode(root)))
+    assert.throws(() => parseSecretFragment('#v1.short'))
+    assert.throws(() => parseSecretFragment('#v1.key.extra'))
   })
 })
