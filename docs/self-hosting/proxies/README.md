@@ -1,6 +1,6 @@
 # Reverse proxy examples
 
-These examples serve UnfoldOnce 0.9.0 from the root of
+These examples serve UnfoldOnce 0.10.0 from the root of
 `https://secrets.example.com/`. Replace that hostname everywhere, and use the
 same value for `PHX_HOST`. Each example terminates TLS, redirects HTTP to
 HTTPS, preserves WebSocket upgrades for `/live/websocket`, sets the original

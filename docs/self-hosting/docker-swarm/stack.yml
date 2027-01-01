@@ -6,7 +6,7 @@ version: "3.8"
 # the migration-only database URL.
 services:
   migrate:
-    image: ghcr.io/flo0807/unfoldonce:0.9.0
+    image: ghcr.io/flo0807/unfoldonce:0.10.0
     command: ["/app/bin/migrate"]
     environment:
       DATABASE_URL_FILE: /run/secrets/migration_database_url
@@ -41,7 +41,7 @@ services:
           memory: 512M
 
   app:
-    image: ghcr.io/flo0807/unfoldonce:0.9.0
+    image: ghcr.io/flo0807/unfoldonce:0.10.0
     command: ["/app/bin/server"]
     environment:
       DATABASE_URL_FILE: /run/secrets/app_database_url
@@ -64,7 +64,7 @@ services:
       - internal
       - proxy
     healthcheck:
-      # curl is included in the 0.9.0 image. This is loopback HTTP and does not
+      # curl is included in the 0.10.0 image. This is loopback HTTP and does not
       # depend on the public proxy or its forwarding headers.
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:4000/livez"]
       interval: 30s

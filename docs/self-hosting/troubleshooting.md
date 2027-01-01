@@ -33,7 +33,7 @@ docker service logs --tail 50 unfoldonce_app
 
 # Kubernetes
 kubectl -n unfoldonce get jobs,pods,svc,ingress,endpointslices
-kubectl -n unfoldonce logs job/unfoldonce-migrate-0-9-0
+kubectl -n unfoldonce logs job/unfoldonce-migrate-0-10-0
 kubectl -n unfoldonce logs deployment/unfoldonce
 kubectl -n unfoldonce get events --sort-by=.metadata.creationTimestamp
 ```

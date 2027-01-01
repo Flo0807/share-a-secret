@@ -73,12 +73,12 @@ name in the wait command as in the manifest.
 ```bash
 set -e
 kubectl create -f migration-job.yaml
-kubectl -n unfoldonce wait --for=condition=complete job/unfoldonce-migrate-0-9-0 --timeout=15m
+kubectl -n unfoldonce wait --for=condition=complete job/unfoldonce-migrate-0-10-0 --timeout=15m
 ```
 
 On error or timeout, keep the app offline. Inspect the Job using
-`kubectl -n unfoldonce describe job/unfoldonce-migrate-0-9-0` and
-`kubectl -n unfoldonce logs job/unfoldonce-migrate-0-9-0`. Resolve the
+`kubectl -n unfoldonce describe job/unfoldonce-migrate-0-10-0` and
+`kubectl -n unfoldonce logs job/unfoldonce-migrate-0-10-0`. Resolve the
 cause and confirm that no migration is running before retrying with a new
 name. A completed Job from an older deployment cannot verify this migration.
 
