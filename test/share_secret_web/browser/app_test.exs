@@ -127,14 +127,18 @@ defmodule ShareSecretWeb.Browser.AppTest do
   end
 
   defp assert_app_layout(session) do
+    assert evaluate_js(session, "document.title") == "UnfoldOnce"
+
     session
+    |> assert_has("header .brand[aria-label='UnfoldOnce homepage']", text: "UnfoldOnce")
     |> assert_has("header .brand img[src='/images/plane.svg']")
+    |> assert_has("#header-github[aria-label='UnfoldOnce on GitHub']")
     |> assert_has("header #header-github[href='https://github.com/Flo0807/share-a-secret']")
     |> assert_has("header #show-information-modal[aria-controls='information_modal']")
     |> assert_has("header #theme-picker")
     |> assert_has(
-      "footer #app-github[href='https://github.com/Flo0807/share-a-secret'][target='_blank']",
-      text: "share-a-secret"
+      "footer #app-website[href='https://unfoldonce.com/'][target='_blank'][rel~='noreferrer']",
+      text: "UnfoldOnce"
     )
     |> assert_has("#app-version", text: "v#{Application.spec(:share_secret, :vsn)}")
   end
