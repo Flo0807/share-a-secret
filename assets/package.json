@@ -26,7 +26,7 @@
   },
   "overrides": {
     "@tailwindcss/typography@0.5.20": {
-      "postcss-selector-parser": "6.1.6"
+      "postcss-selector-parser": "7.2.1"
     }
   }
 }
