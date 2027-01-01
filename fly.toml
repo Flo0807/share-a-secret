@@ -9,6 +9,7 @@ swap_size_mb = 512
 [env]
   PHX_HOST = "unfoldonce.fly.dev"
   PORT = "8080"
+  POOL_SIZE = "3"
   TRUST_PROXY_HEADERS = "true"
 
 [http_service]
