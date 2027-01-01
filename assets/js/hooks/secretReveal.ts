@@ -3,8 +3,8 @@ import {
   clearBytes,
   decryptEncryptedSecret,
   deriveClaimKey,
-  parseRootFragment,
-  PROTOCOL_VERSION
+  parseSecretFragment,
+  ENVELOPE_VERSION
 } from '../secretCrypto.ts'
 import { takeSecretFragment } from '../secretFragment.ts'
 import { isRecord, requireElement } from './helpers.ts'
@@ -23,6 +23,7 @@ function findElements(root: HTMLElement) {
 export default class SecretReveal extends ViewHook<HTMLDivElement> {
   private readonly elements = findElements(this.el)
   private root: Uint8Array<ArrayBuffer> | null = null
+  private protocolVersion: number | null = null
 
   private readonly onFragment = (): void => this.readFragment()
   private readonly onClick = (): void => {
@@ -31,7 +32,7 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
 
   mounted(): void {
     const elements = this.elements
-    window.addEventListener('share-secret:fragment', this.onFragment)
+    window.addEventListener('unfoldonce:fragment', this.onFragment)
     elements.button.addEventListener('click', this.onClick)
 
     this.readFragment()
@@ -49,7 +50,9 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
     try {
       if (!window.isSecureContext || !window.crypto?.subtle)
         throw new Error('Web Crypto unavailable')
-      this.root = parseRootFragment(fragment)
+      const parsed = parseSecretFragment(fragment)
+      this.root = parsed.root
+      this.protocolVersion = parsed.version
       this.showNotice()
       elements.button.disabled = false
     } catch {
@@ -59,17 +62,19 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
 
   destroyed(): void {
     const elements = this.elements
-    window.removeEventListener('share-secret:fragment', this.onFragment)
+    window.removeEventListener('unfoldonce:fragment', this.onFragment)
     elements.button.removeEventListener('click', this.onClick)
 
     clearBytes(this.root)
     this.root = null
+    this.protocolVersion = null
   }
 
   private async reveal(): Promise<void> {
     const elements = this.elements
     const root = this.root
-    if (root === null || elements.button.disabled) return
+    const protocolVersion = this.protocolVersion
+    if (root === null || protocolVersion === null || elements.button.disabled) return
 
     this.showNotice()
     this.setLoading(true)
@@ -78,19 +83,19 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
       const id = this.el.dataset.secretId
       if (id === undefined) throw new Error('missing secret id')
 
-      const claimKey = await deriveClaimKey(id, root)
+      const claimKey = await deriveClaimKey(id, root, protocolVersion)
       const reply: unknown = await this.pushEvent('claim-encrypted-secret', { claim_key: claimKey })
 
       if (
         !isRecord(reply) ||
         reply.ok !== true ||
-        reply.version !== PROTOCOL_VERSION ||
+        reply.version !== ENVELOPE_VERSION ||
         typeof reply.payload !== 'string'
       ) {
         throw new Error('secret claim failed')
       }
 
-      const secret = await decryptEncryptedSecret(id, reply.payload, root)
+      const secret = await decryptEncryptedSecret(id, reply.payload, root, protocolVersion)
       elements.textarea.value = secret
       elements.button.hidden = true
       elements.output.hidden = false
@@ -102,7 +107,10 @@ export default class SecretReveal extends ViewHook<HTMLDivElement> {
       elements.error.focus()
     } finally {
       clearBytes(root)
-      if (this.root === root) this.root = null
+      if (this.root === root) {
+        this.root = null
+        this.protocolVersion = null
+      }
       this.setLoading(false)
     }
   }

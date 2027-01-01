@@ -111,7 +111,7 @@ async function main() {
       if (
         link.origin !== origin || link.search ||
         !/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(link.pathname) ||
-        !/^#v1\.[A-Za-z0-9_-]{43}$/.test(link.hash)
+        !/^#v2\.[A-Za-z0-9_-]{43}$/.test(link.hash)
       ) throw new Error('generated link has the wrong origin or shape')
       return link
     })
