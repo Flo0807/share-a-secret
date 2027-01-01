@@ -20,8 +20,9 @@ FROM ${NODE_IMAGE} AS node_runtime
 FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
-RUN apt-get update && apt-get install -y git build-essential
-RUN apt-get clean && rm -f /var/lib/apt/lists/*_*
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates git build-essential && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=node_runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node_runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -75,8 +76,15 @@ RUN mix release
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE}
 
-RUN apt-get update -y && apt-get install -y ca-certificates curl libstdc++6 openssl libncurses6 locales \
-    && apt-get clean && rm -f /var/lib/apt/lists/*_*
+RUN apt-get update -y && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      libstdc++6 \
+      openssl \
+      libncurses6 \
+      locales && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set the locale
 RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen

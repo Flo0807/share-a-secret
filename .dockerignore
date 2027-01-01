@@ -22,3 +22,19 @@ npm-debug.log
 /.iex.exs
 
 fly.toml
+
+# Repository metadata and host-only self-hosting tooling
+/.git/
+/.github/
+/docs/
+/scripts/
+
+# Local development files
+/.env
+/tmp/
+
+**/.env
+**/.env.*
+**/*.dump
+**/*.pem
+**/*.key
