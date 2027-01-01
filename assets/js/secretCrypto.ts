@@ -14,19 +14,37 @@ export interface EncryptedSecret {
   root: string
 }
 
+export interface SecretFragment {
+  version: number
+  root: CryptoBytes
+}
+
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
-export const PROTOCOL_VERSION = 1
+// Link protocol v1 is kept solely for decrypting links generated before the
+// UnfoldOnce rebrand. New links use v2 and the UnfoldOnce domain separators.
+export const LEGACY_PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
+export const ENVELOPE_VERSION = 1
 export const ROOT_BYTES = 32
 export const IV_BYTES = 12
 export const TAG_BYTES = 16
 export const MAX_SECRET_BYTES = 64 * 1024
 export const MAX_ENVELOPE_BYTES = 1 + IV_BYTES + MAX_SECRET_BYTES + TAG_BYTES
 
-const encryptionInfo = encoder.encode('share-a-secret/v1/encryption')
-const claimInfo = encoder.encode('share-a-secret/v1/claim')
-const aadPrefix = 'share-a-secret\0v1\0'
+const protocolParameters = {
+  [LEGACY_PROTOCOL_VERSION]: {
+    encryptionInfo: encoder.encode('share-a-secret/v1/encryption'),
+    claimInfo: encoder.encode('share-a-secret/v1/claim'),
+    aadPrefix: 'share-a-secret\0v1\0'
+  },
+  [PROTOCOL_VERSION]: {
+    encryptionInfo: encoder.encode('unfoldonce/v2/encryption'),
+    claimInfo: encoder.encode('unfoldonce/v2/claim'),
+    aadPrefix: 'unfoldonce\0v2\0'
+  }
+} as const
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const base64UrlPattern = /^[A-Za-z0-9_-]+$/
 
@@ -81,19 +99,22 @@ export function randomIv(): CryptoBytes {
   return crypto.getRandomValues(new Uint8Array(IV_BYTES))
 }
 
-export function parseRootFragment(fragment: string | null): CryptoBytes {
-  // One optional '#', the 'v1.' prefix and an unpadded 32-byte root.
+export function parseSecretFragment(fragment: string | null): SecretFragment {
+  // One optional '#', a supported version prefix and an unpadded 32-byte root.
   if (typeof fragment !== 'string' || fragment.length > 4 + Math.ceil((ROOT_BYTES * 8) / 6)) {
     throw new Error('invalid secret fragment')
   }
   const value = fragment.startsWith('#') ? fragment.slice(1) : fragment
   const parts = value.split('.')
-
-  if (parts.length !== 2 || parts[0] !== `v${PROTOCOL_VERSION}`) {
-    throw new Error('invalid secret fragment')
+  const [prefix, encodedRoot] = parts
+  if (parts.length !== 2) throw new Error('invalid secret fragment')
+  if (prefix === `v${PROTOCOL_VERSION}`) {
+    return { version: PROTOCOL_VERSION, root: base64UrlDecode(encodedRoot, ROOT_BYTES) }
   }
-
-  return base64UrlDecode(parts[1], ROOT_BYTES)
+  if (prefix === `v${LEGACY_PROTOCOL_VERSION}`) {
+    return { version: LEGACY_PROTOCOL_VERSION, root: base64UrlDecode(encodedRoot, ROOT_BYTES) }
+  }
+  throw new Error('invalid secret fragment')
 }
 
 export function buildSecretUrl(origin: string, id: string, root: RootInput): string {
@@ -136,22 +157,24 @@ export async function createEncryptedSecret(
 
   try {
     const material = await importRoot(root)
-    const encryptionKey = await deriveEncryptionKey(material, id)
-    const claimKey = await deriveClaimBytes(material, id)
+    const encryptionKey = await deriveEncryptionKey(material, id, PROTOCOL_VERSION)
+    const claimKey = await deriveClaimBytes(material, id, PROTOCOL_VERSION)
     try {
       const ciphertext = new Uint8Array(
         await crypto.subtle.encrypt(
           {
             name: 'AES-GCM',
             iv,
-            additionalData: additionalData(id),
+            additionalData: additionalData(id, PROTOCOL_VERSION),
             tagLength: TAG_BYTES * 8
           },
           encryptionKey,
           plaintext
         )
       )
-      const envelope = concatenate(Uint8Array.of(PROTOCOL_VERSION), iv, ciphertext)
+      // The persisted envelope format remains v1. The link protocol version
+      // is authenticated through the v2 domain separators and fragment.
+      const envelope = concatenate(Uint8Array.of(ENVELOPE_VERSION), iv, ciphertext)
       const claimVerifier = new Uint8Array(await crypto.subtle.digest('SHA-256', claimKey))
 
       return {
@@ -169,12 +192,16 @@ export async function createEncryptedSecret(
   }
 }
 
-export async function deriveClaimKey(id: string, root: RootInput): Promise<string> {
+export async function deriveClaimKey(
+  id: string,
+  root: RootInput,
+  protocolVersion = PROTOCOL_VERSION
+): Promise<string> {
   assertSecretId(id)
   const rootBytes = normalizeRoot(root)
 
   try {
-    const claimKey = await deriveClaimBytes(await importRoot(rootBytes), id)
+    const claimKey = await deriveClaimBytes(await importRoot(rootBytes), id, protocolVersion)
     try {
       return base64UrlEncode(claimKey)
     } finally {
@@ -188,7 +215,8 @@ export async function deriveClaimKey(id: string, root: RootInput): Promise<strin
 export async function decryptEncryptedSecret(
   id: string,
   encodedEnvelope: string,
-  root: RootInput
+  root: RootInput,
+  protocolVersion = PROTOCOL_VERSION
 ): Promise<string> {
   assertSecretId(id)
   const rootBytes = normalizeRoot(root)
@@ -202,20 +230,24 @@ export async function decryptEncryptedSecret(
     if (
       envelope.length <= 1 + IV_BYTES + TAG_BYTES ||
       envelope.length > MAX_ENVELOPE_BYTES ||
-      envelope[0] !== PROTOCOL_VERSION
+      envelope[0] !== ENVELOPE_VERSION
     ) {
       throw new Error('invalid encrypted envelope')
     }
 
     iv = envelope.slice(1, 1 + IV_BYTES)
     ciphertext = envelope.slice(1 + IV_BYTES)
-    const encryptionKey = await deriveEncryptionKey(await importRoot(rootBytes), id)
+    const encryptionKey = await deriveEncryptionKey(
+      await importRoot(rootBytes),
+      id,
+      protocolVersion
+    )
     const plaintext = new Uint8Array(
       await crypto.subtle.decrypt(
         {
           name: 'AES-GCM',
           iv,
-          additionalData: additionalData(id),
+          additionalData: additionalData(id, protocolVersion),
           tagLength: TAG_BYTES * 8
         },
         encryptionKey,
@@ -248,9 +280,13 @@ function keyParams(id: string, info: CryptoBytes): HkdfParams {
   return { name: 'HKDF', hash: 'SHA-256', salt: encoder.encode(id), info }
 }
 
-function deriveEncryptionKey(material: CryptoKey, id: string): Promise<CryptoKey> {
+function deriveEncryptionKey(
+  material: CryptoKey,
+  id: string,
+  protocolVersion: number
+): Promise<CryptoKey> {
   return crypto.subtle.deriveKey(
-    keyParams(id, encryptionInfo),
+    keyParams(id, protocolParametersFor(protocolVersion).encryptionInfo),
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -258,13 +294,27 @@ function deriveEncryptionKey(material: CryptoKey, id: string): Promise<CryptoKey
   )
 }
 
-async function deriveClaimBytes(material: CryptoKey, id: string): Promise<CryptoBytes> {
-  const bits = await crypto.subtle.deriveBits(keyParams(id, claimInfo), material, ROOT_BYTES * 8)
+async function deriveClaimBytes(
+  material: CryptoKey,
+  id: string,
+  protocolVersion: number
+): Promise<CryptoBytes> {
+  const bits = await crypto.subtle.deriveBits(
+    keyParams(id, protocolParametersFor(protocolVersion).claimInfo),
+    material,
+    ROOT_BYTES * 8
+  )
   return new Uint8Array(bits)
 }
 
-function additionalData(id: string): CryptoBytes {
-  return encoder.encode(`${aadPrefix}${id}`)
+function additionalData(id: string, protocolVersion: number): CryptoBytes {
+  return encoder.encode(`${protocolParametersFor(protocolVersion).aadPrefix}${id}`)
+}
+
+function protocolParametersFor(protocolVersion: number) {
+  const parameters = protocolParameters[protocolVersion as keyof typeof protocolParameters]
+  if (!parameters) throw new Error('unsupported secret protocol')
+  return parameters
 }
 
 function normalizeRoot(root: RootInput): CryptoBytes {

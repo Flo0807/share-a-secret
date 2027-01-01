@@ -1,6 +1,6 @@
 # Docker Compose
 
-This guide installs Share a Secret 0.9.0 with PostgreSQL 18 on one Linux
+This guide installs UnfoldOnce 0.9.0 with PostgreSQL 18 on one Linux
 AMD64 or ARM64 host. Use Docker Engine with Compose v2.24.4 or newer, OpenSSL,
 curl, a DNS record and an HTTPS proxy. Only the proxy should be publicly
 reachable. Review [security and access](../security.md) first.
@@ -16,10 +16,10 @@ directory** outside Git. Alternatively, download the raw [Compose file](../../..
 as `compose.yaml` and the four scripts linked below into the same directory.
 
 ```bash
-install -d -m 700 "$HOME/share-a-secret"
-cp compose.example.yml "$HOME/share-a-secret/compose.yaml"
-cp docs/self-hosting/docker-compose/*.sh "$HOME/share-a-secret/"
-cd "$HOME/share-a-secret"
+install -d -m 700 "$HOME/unfoldonce"
+cp compose.example.yml "$HOME/unfoldonce/compose.yaml"
+cp docs/self-hosting/docker-compose/*.sh "$HOME/unfoldonce/"
+cd "$HOME/unfoldonce"
 chmod 644 init-db.sh
 sh configure.sh secrets.example.com
 docker compose config --quiet
@@ -74,8 +74,8 @@ set -e
 docker compose config --quiet
 docker compose pull app migrate
 docker compose stop app
-install -d -m 700 "$HOME/share-a-secret-backups"
-sh backup.sh --full "$HOME/share-a-secret-backups/before-$(date -u +%Y%m%dT%H%M%SZ).dump"
+install -d -m 700 "$HOME/unfoldonce-backups"
+sh backup.sh --full "$HOME/unfoldonce-backups/before-$(date -u +%Y%m%dT%H%M%SZ).dump"
 docker compose up -d
 docker compose ps --all
 ```

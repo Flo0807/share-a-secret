@@ -7,23 +7,23 @@
 # General application configuration
 import Config
 
-config :share_secret, env: Mix.env()
+config :unfold_once, env: Mix.env()
 
-config :share_secret,
-  ecto_repos: [ShareSecret.Repo]
+config :unfold_once,
+  ecto_repos: [UnfoldOnce.Repo]
 
-config :share_secret, ShareSecret.Repo, migration_primary_key: [type: :uuid]
+config :unfold_once, UnfoldOnce.Repo, migration_primary_key: [type: :uuid]
 
 # Configures the endpoint
-config :share_secret, ShareSecretWeb.Endpoint,
+config :unfold_once, UnfoldOnceWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   http: [websocket_options: [max_fragmented_message_size: 1_000_000]],
   render_errors: [
-    formats: [html: ShareSecretWeb.ErrorHTML, json: ShareSecretWeb.ErrorJSON],
+    formats: [html: UnfoldOnceWeb.ErrorHTML, json: UnfoldOnceWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: ShareSecret.PubSub,
+  pubsub_server: UnfoldOnce.PubSub,
   live_view: [signing_salt: "JBSGcAt2"]
 
 # Configure esbuild (the version is required)

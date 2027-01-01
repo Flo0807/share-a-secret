@@ -1,1 +1,1 @@
-call "%~dp0\share_secret" eval ShareSecret.Release.create
+call "%~dp0\unfold_once" eval UnfoldOnce.Release.create

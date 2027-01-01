@@ -1,4 +1,4 @@
-defmodule ShareSecret.Repo.Migrations.LimitClientSecretLifetimes do
+defmodule UnfoldOnce.Repo.Migrations.LimitClientSecretLifetimes do
   use Ecto.Migration
 
   def change do

@@ -10,7 +10,8 @@ import {
   createEncryptedSecret,
   decryptEncryptedSecret,
   deriveClaimKey,
-  parseRootFragment,
+  LEGACY_PROTOCOL_VERSION,
+  parseSecretFragment,
   secretTooLarge,
   validSecretId
 } from './secretCrypto.ts'
@@ -35,14 +36,14 @@ describe('base64url encoding', () => {
   })
 })
 
-describe('v1 encryption protocol', () => {
+describe('v2 encryption protocol', () => {
   it('matches the fixed protocol fixture', async () => {
     const encrypted = await createEncryptedSecret('correct horse battery staple', { id, root, iv })
 
     assert.deepEqual(encrypted, {
       id,
-      payload: 'Af_-_fz7-vn49_b19B7pLUjNfeoGG5LeWS0G9LnN0eVLIkKFBWoJGRoOd63pv7AVxSLjr-lbF1yQ',
-      claimVerifier: '9URLEMHDMbZwI2xKzigZU9UFkK9DQXJZ2Vm5Gd3Lo3s',
+      payload: 'Af_-_fz7-vn49_b19MHyvIRtnT-V3Kvu5PufrpbJIK-CKzho99g5x4u7SM24TT6esQSK9mliJvp8',
+      claimVerifier: 'PixTJ5eEjYejoT5VPfsKtSFrqYhci5ZrGg2Zrwq5Hh0',
       root: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'
     })
   })
@@ -61,7 +62,7 @@ describe('v1 encryption protocol', () => {
     const encrypted = await createEncryptedSecret('secret', { id, root, iv })
     const claimKey = await deriveClaimKey(id, encrypted.root)
 
-    assert.equal(claimKey, 'zmFvL4XUsBPGBpbLwocP-ca6Z0kD7yFr8GStBk8E6xw')
+    assert.equal(claimKey, 'qzfF09En231bLtQU0TeLbct_T0AIg7fla1cpA6KTrQk')
     assert.notEqual(claimKey, encrypted.root)
   })
 
@@ -134,6 +135,19 @@ describe('v1 encryption protocol', () => {
     const secondIv = base64UrlDecode(second.payload).slice(1, 1 + IV_BYTES)
     assert.notDeepEqual(firstIv, secondIv)
   })
+
+  it('decrypts v1 links with the legacy protocol parameters', async () => {
+    const payload = 'Af_-_fz7-vn49_b19B7pLUjNfeoGG5LeWS0G9LnN0eVLIkKFBWoJGRoOd63pv7AVxSLjr-lbF1yQ'
+
+    assert.equal(
+      await decryptEncryptedSecret(id, payload, root, LEGACY_PROTOCOL_VERSION),
+      'correct horse battery staple'
+    )
+    assert.equal(
+      await deriveClaimKey(id, root, LEGACY_PROTOCOL_VERSION),
+      'zmFvL4XUsBPGBpbLwocP-ca6Z0kD7yFr8GStBk8E6xw'
+    )
+  })
 })
 
 describe('fragment URLs', () => {
@@ -142,12 +156,19 @@ describe('fragment URLs', () => {
 
     assert.equal(url.pathname, `/${id}`)
     assert.equal(url.search, '')
-    assert.deepEqual(parseRootFragment(url.hash), root)
+    assert.equal(url.hash.startsWith('#v2.'), true)
+    assert.deepEqual(parseSecretFragment(url.hash), { version: 2, root })
+    assert.deepEqual(parseSecretFragment('#v1.' + base64UrlEncode(root)), {
+      version: 1,
+      root
+    })
   })
 
   it('rejects unknown versions and malformed roots', () => {
-    assert.throws(() => parseRootFragment('#v2.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
-    assert.throws(() => parseRootFragment('#v1.short'))
-    assert.throws(() => parseRootFragment('#v1.key.extra'))
+    assert.throws(() => parseSecretFragment('#v3.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
+    assert.throws(() => parseSecretFragment('#x2.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'))
+    assert.throws(() => parseSecretFragment('v02.' + base64UrlEncode(root)))
+    assert.throws(() => parseSecretFragment('#v1.short'))
+    assert.throws(() => parseSecretFragment('#v1.key.extra'))
   })
 })

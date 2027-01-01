@@ -1,8 +1,8 @@
 #!/bin/sh
 # Run on a manager. Keep the web service stopped until grants are verified.
 set -eu
-app=share-a-secret_app
-migration=share-a-secret_migrate
+app=unfoldonce_app
+migration=unfoldonce_migrate
 
 docker service scale --detach=false "$app=0" "$migration=0"
 old=$(docker service ps --no-trunc -q "$migration")

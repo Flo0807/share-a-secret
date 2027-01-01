@@ -12,7 +12,7 @@ New secrets are encrypted in the browser with AES-256-GCM before they cross the 
 
 The server atomically deletes a ciphertext when the recipient presents the independently derived claim capability, then the browser decrypts it. Existing links created by older releases remain temporarily compatible with the legacy server-side encryption format.
 
-Client-side encryption protects plaintext from the application server, database, caches, and ordinary request logging. It cannot protect against compromised JavaScript served by the host, malicious browser extensions, compromised sender or recipient devices, or disclosure through browser history, clipboard contents, or link sharing. See [the encryption protocol and threat model](docs/client-encryption.md) for the complete design and operational requirements.
+Client-side encryption protects plaintext from the application server, database, caches, and ordinary request logging. It cannot protect against compromised JavaScript served by the host, malicious browser extensions, compromised sender or recipient devices, or disclosure through browser history, clipboard contents, or link sharing. See [the encryption protocol and threat model](docs/client-encryption.md#legacy-migration) for the complete design and operational requirements.
 
 Tech stack:
 
@@ -22,7 +22,7 @@ The idea for this project came from https://github.com/Luzifer/ots. I wanted to 
 
 ## Self-Hosted
 
-Run [Share a Secret 0.9.0](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret)
+Run [UnfoldOnce 0.9.0](https://github.com/Flo0807/unfoldonce/pkgs/container/unfoldonce)
 on Linux AMD64 or ARM64 with PostgreSQL, HTTPS and WebSockets.
 
 | Deployment | Infrastructure |
@@ -71,8 +71,8 @@ then removes its containers and volumes.
 
 ```bash
 scripts/check-self-hosting.sh
-docker build --build-arg FLY_IO_RELEASE=false -t share-a-secret:local .
-scripts/test-self-hosting.sh share-a-secret:local
+docker build --build-arg FLY_IO_RELEASE=false -t unfoldonce:local .
+scripts/test-self-hosting.sh unfoldonce:local
 ```
 
 ### Development server

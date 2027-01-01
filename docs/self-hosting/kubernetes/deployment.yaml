@@ -1,10 +1,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: share-a-secret
-  namespace: share-a-secret
+  name: unfoldonce
+  namespace: unfoldonce
   labels:
-    app.kubernetes.io/name: share-a-secret
+    app.kubernetes.io/name: unfoldonce
     app.kubernetes.io/component: web
     app.kubernetes.io/version: "0.9.0"
 spec:
@@ -16,11 +16,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: share-a-secret
+      app.kubernetes.io/name: unfoldonce
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: share-a-secret
+        app.kubernetes.io/name: unfoldonce
         app.kubernetes.io/component: web
         app.kubernetes.io/version: "0.9.0"
     spec:
@@ -49,11 +49,11 @@ spec:
       volumes:
         - name: app-secrets
           secret:
-            secretName: share-a-secret-app
+            secretName: unfoldonce-app
             defaultMode: 0440
       containers:
         - name: app
-          image: ghcr.io/flo0807/share-a-secret:0.9.0
+          image: ghcr.io/flo0807/unfoldonce:0.9.0
           imagePullPolicy: IfNotPresent
           command: ["/app/bin/server"]
           ports:

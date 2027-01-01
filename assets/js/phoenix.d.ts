@@ -1,7 +1,7 @@
 // Phoenix provides these modules at build time without declaration files.
 declare module 'phoenix_html' {}
 
-declare module 'phoenix-colocated/share_secret' {
+declare module 'phoenix-colocated/unfold_once' {
   export const hooks: import('phoenix_live_view').HooksOptions
 }
 

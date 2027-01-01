@@ -90,7 +90,7 @@ async function main() {
     await create.waitFor({ state: 'visible', timeout })
     await poll(() => liveSocket, 'LiveView WebSocket did not connect')
     if (wrongSocket) throw new Error('LiveView WebSocket used the wrong origin')
-    const cookie = (await context.cookies(home)).find(item => item.name === '_secret_sharing_key')
+    const cookie = (await context.cookies(home)).find(item => item.name === '_unfold_once_key')
     if (!cookie?.secure) throw new Error('session cookie is not secure')
 
     // Check access logs with a harmless stand-in for an old query-string key.
@@ -111,7 +111,7 @@ async function main() {
       if (
         link.origin !== origin || link.search ||
         !/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(link.pathname) ||
-        !/^#v1\.[A-Za-z0-9_-]{43}$/.test(link.hash)
+        !/^#v2\.[A-Za-z0-9_-]{43}$/.test(link.hash)
       ) throw new Error('generated link has the wrong origin or shape')
       return link
     })

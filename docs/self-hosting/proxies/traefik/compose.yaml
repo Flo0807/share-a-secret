@@ -19,5 +19,5 @@ services:
 
 networks:
   proxy:
-    name: share-a-secret-proxy
+    name: unfoldonce-proxy
     external: true

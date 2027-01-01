@@ -12,22 +12,22 @@ import Config
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/share_secret start
+#     PHX_SERVER=true bin/unfold_once start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :share_secret, ShareSecretWeb.Endpoint, server: true
+  config :unfold_once, UnfoldOnceWeb.Endpoint, server: true
 end
 
 if config_env() == :prod do
   env = System.get_env()
-  database = ShareSecret.Runtime.database_options!(env)
-  secret_key_base = ShareSecret.Runtime.secret!(env, "SECRET_KEY_BASE")
+  database = UnfoldOnce.Runtime.database_options!(env)
+  secret_key_base = UnfoldOnce.Runtime.secret!(env, "SECRET_KEY_BASE")
   maybe_ipv6 = if env["ECTO_IPV6"] in ~w(true 1), do: [:inet6], else: []
 
-  config :share_secret,
-         ShareSecret.Repo,
+  config :unfold_once,
+         UnfoldOnce.Repo,
          database ++
            [pool_size: String.to_integer(env["POOL_SIZE"] || "10"), socket_options: maybe_ipv6]
 
@@ -36,13 +36,13 @@ if config_env() == :prod do
 
   trust_proxy_headers? = System.get_env("TRUST_PROXY_HEADERS") in ~w(true 1)
 
-  config :share_secret, :trust_proxy_headers, trust_proxy_headers?
+  config :unfold_once, :trust_proxy_headers, trust_proxy_headers?
   # Fly appends the app address after the client address in X-Forwarded-For.
-  config :share_secret,
+  config :unfold_once,
          :forwarded_for_position,
          if(System.get_env("FLY_APP_NAME"), do: -2, else: -1)
 
-  config :share_secret, ShareSecretWeb.Endpoint,
+  config :unfold_once, UnfoldOnceWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -59,7 +59,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :share_secret, ShareSecretWeb.Endpoint,
+  #     config :unfold_once, UnfoldOnceWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,

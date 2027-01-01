@@ -1,12 +1,12 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: share-a-secret-ingress-only
-  namespace: share-a-secret
+  name: unfoldonce-ingress-only
+  namespace: unfoldonce
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: share-a-secret
+      app.kubernetes.io/name: unfoldonce
       app.kubernetes.io/component: web
   policyTypes:
     - Ingress

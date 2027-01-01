@@ -12,7 +12,7 @@ if [ "$#" -gt 1 ]; then
   echo "Usage: $0 [--full] [OUTPUT.dump]" >&2
   exit 2
 fi
-output=${1:-"./share-a-secret-$(date -u +%Y%m%dT%H%M%SZ).dump"}
+output=${1:-"./unfoldonce-$(date -u +%Y%m%dT%H%M%SZ).dump"}
 case "$output" in /*) ;; *) output="./$output" ;; esac
 if [ -e "$output" ] || [ -L "$output" ]; then
   echo 'Refusing to overwrite an existing backup' >&2

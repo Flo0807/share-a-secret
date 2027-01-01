@@ -31,7 +31,7 @@ export function watchSecretFragments(): void {
   const capture = (): void => {
     if (!window.location.hash) return
     captureSecretFragment()
-    window.dispatchEvent(new Event('share-secret:fragment'))
+    window.dispatchEvent(new Event('unfoldonce:fragment'))
   }
   window.addEventListener('popstate', capture, true)
   window.addEventListener('hashchange', capture)

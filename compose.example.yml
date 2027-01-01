@@ -1,4 +1,4 @@
-x-release: &release ghcr.io/flo0807/share-a-secret:0.9.0
+x-release: &release ghcr.io/flo0807/unfoldonce:0.9.0
 x-postgres: &postgres postgres:18-alpine
 x-common: &common
   SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}"

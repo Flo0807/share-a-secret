@@ -6,7 +6,7 @@ version: "3.8"
 # the migration-only database URL.
 services:
   migrate:
-    image: ghcr.io/flo0807/share-a-secret:0.9.0
+    image: ghcr.io/flo0807/unfoldonce:0.9.0
     command: ["/app/bin/migrate"]
     environment:
       DATABASE_URL_FILE: /run/secrets/migration_database_url
@@ -16,9 +16,9 @@ services:
       PORT: "4000"
       POOL_SIZE: "2"
     secrets:
-      - source: share_a_secret_migration_database_url
+      - source: unfoldonce_migration_database_url
         target: migration_database_url
-      - source: share_a_secret_secret_key_base
+      - source: unfoldonce_secret_key_base
         target: secret_key_base
     networks:
       - internal
@@ -41,7 +41,7 @@ services:
           memory: 512M
 
   app:
-    image: ghcr.io/flo0807/share-a-secret:0.9.0
+    image: ghcr.io/flo0807/unfoldonce:0.9.0
     command: ["/app/bin/server"]
     environment:
       DATABASE_URL_FILE: /run/secrets/app_database_url
@@ -56,9 +56,9 @@ services:
       # For a private database CA, mount a third secret and set
       # DATABASE_CA_CERT_FILE to its absolute path in both services.
     secrets:
-      - source: share_a_secret_app_database_url
+      - source: unfoldonce_app_database_url
         target: app_database_url
-      - source: share_a_secret_secret_key_base
+      - source: unfoldonce_secret_key_base
         target: secret_key_base
     networks:
       - internal
@@ -103,15 +103,15 @@ services:
 secrets:
   # Names are versioned so a rotation can be staged before the service update.
   # Change the external name in this file when moving to a new version.
-  share_a_secret_app_database_url:
+  unfoldonce_app_database_url:
     external: true
-    name: share_a_secret_app_database_url_v1
-  share_a_secret_migration_database_url:
+    name: unfoldonce_app_database_url_v1
+  unfoldonce_migration_database_url:
     external: true
-    name: share_a_secret_migration_database_url_v1
-  share_a_secret_secret_key_base:
+    name: unfoldonce_migration_database_url_v1
+  unfoldonce_secret_key_base:
     external: true
-    name: share_a_secret_secret_key_base_v1
+    name: unfoldonce_secret_key_base_v1
 
 networks:
   # Stack-scoped and non-attachable: only the app and migration task use this
@@ -122,4 +122,4 @@ networks:
   # only the trusted HTTPS reverse-proxy service to it.
   proxy:
     external: true
-    name: share-a-secret-proxy
+    name: unfoldonce-proxy
