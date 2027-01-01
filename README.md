@@ -1,6 +1,16 @@
-# UnfoldOnce
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.png">
+    <img src="docs/images/header-light.png" alt="UnfoldOnce — Share a secret. Just once." width="100%">
+  </picture>
+</p>
 
-[Website](https://unfoldonce.com/) · [Live demo](https://unfoldonce.fly.dev/)
+<p align="center">
+  <a href="https://unfoldonce.com/">Website</a> ·
+  <a href="https://unfoldonce.fly.dev/">Live Demo</a> ·
+  <a href="docs/self-hosting/README.md">Self-Hosting</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
 UnfoldOnce is an open-source, self-hosted app for sharing secrets through one-time links.
 
@@ -22,7 +32,7 @@ The idea for this project came from https://github.com/Luzifer/ots. I wanted to 
 
 ## Self-Hosted
 
-Run [UnfoldOnce 0.9.0](https://github.com/Flo0807/unfoldonce/pkgs/container/unfoldonce)
+Run [UnfoldOnce](https://github.com/Flo0807/unfoldonce/pkgs/container/unfoldonce)
 on Linux AMD64 or ARM64 with PostgreSQL, HTTPS and WebSockets.
 
 | Deployment | Infrastructure |
@@ -37,8 +47,8 @@ and a verification checklist. Review [security and access](docs/self-hosting/sec
 before publishing the service. Only enable trusted proxy headers when direct
 access to the app is blocked and the proxy replaces incoming forwarding headers.
 
-**Upgrading from 0.8.0 or earlier?** The browser-encryption migration is
-forward-only. Read [backup, restore and upgrades](docs/self-hosting/backup-and-restore.md)
+**Upgrading from server-side encryption?** The migration to browser encryption
+is irreversible. Read [backup, restore and upgrades](docs/self-hosting/backup-and-restore.md)
 before changing the deployment. Restoring old rows can make used links work again.
 
 ## Development
