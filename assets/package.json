@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "@types/phoenix": "1.6.8",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
