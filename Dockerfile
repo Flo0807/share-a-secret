@@ -74,7 +74,7 @@ RUN mix release
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
-FROM ${RUNNER_IMAGE}
+FROM ${RUNNER_IMAGE} AS runtime
 
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends \
@@ -109,3 +109,12 @@ ENV FLY_IO_RELEASE=${FLY_IO_RELEASE}
 USER nobody
 
 CMD ["/app/bin/server"]
+
+# The default target is the public image. The Fly deployment selects the
+# `fly` target below so the repository's optional demo pages stay out of the
+# image published to GHCR.
+FROM runtime AS fly
+
+COPY --chown=nobody:root demo/pages /app/pages
+
+FROM runtime AS public

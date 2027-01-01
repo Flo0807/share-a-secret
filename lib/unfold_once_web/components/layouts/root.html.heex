@@ -18,7 +18,26 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-  <body class={["min-h-svh bg-canvas text-ink antialiased has-[dialog[open]]:overflow-hidden", "[--frame:min(91%,600px)] [--app-top:clamp(24px,11svh,128px)] max-[601px]:[--app-top:20px]"]}>
+  <body class={["min-h-dvh bg-canvas text-ink flex flex-col antialiased has-[dialog[open]]:overflow-hidden", "[--frame:min(91%,600px)] [--app-top:clamp(24px,11svh,128px)] max-[601px]:[--app-top:20px]"]}>
     {@inner_content}
+    <% pages = UnfoldOnce.StaticPages.all() %>
+    <nav
+      :if={pages != []}
+      id="static-pages"
+      aria-label={gettext("Additional pages")}
+      class="w-(--frame) text-quiet mx-auto mt-auto flex flex-wrap justify-center gap-x-6 gap-y-1 pb-5 text-sm"
+    >
+      <.link
+        :for={page <- pages}
+        id={"static-page-#{page.slug}"}
+        href={~p"/pages/#{page.slug}"}
+        aria-current={assigns[:static_page] == page && "page"}
+        target={if !assigns[:static_page], do: "_blank"}
+        rel="noopener noreferrer"
+        class="wrap-anywhere py-2 underline-offset-4 aria-[current=page]:underline hover:text-accent hover:underline"
+      >
+        {page.title}
+      </.link>
+    </nav>
   </body>
 </html>

@@ -237,6 +237,7 @@ jobs:
             test "$(id -u)" -ne 0
             test -x /app/bin/server
             test -x /app/bin/migrate
+            test ! -e /app/pages
             test -s /etc/ssl/certs/ca-certificates.crt
             command -v curl
           '

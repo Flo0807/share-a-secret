@@ -4,7 +4,7 @@ defmodule UnfoldOnceWeb.Layouts do
   embed_templates "layouts/*"
 
   attr :flash, :map, required: true
-  attr :page, :atom, values: [:home, :recipient], required: true
+  attr :page, :atom, values: [:home, :recipient, :static], required: true
   slot :inner_block, required: true
 
   def app(assigns) do
