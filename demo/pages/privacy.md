@@ -1,90 +1,65 @@
 # Privacy Policy
 
-This policy covers the public demo at [unfoldonce.fly.dev](https://unfoldonce.fly.dev/).
-You can try it without an account. Please use sample text and keep the full link private.
+Florian Arens, Claus-Gabriel-Hof 4, 24937 Flensburg, Germany, is responsible for
+[unfoldonce.fly.dev](https://unfoldonce.fly.dev/).
+Contact [info@farens.me](mailto:info@farens.me).
 
-## Who is responsible?
+We rely on our legitimate interests in providing one-time sharing, preventing
+abuse, fixing errors and answering inquiries (Art. 6(1)(f) GDPR). Providing
+data is voluntary and is not required by law or contract. Without connection
+data we cannot serve the demo, and without contact details we cannot reply.
 
-Florian Arens\
-Claus-Gabriel-Hof 4\
-24937 Flensburg, Germany\
-[info@farens.me](mailto:info@farens.me) · [+49 461 90019894](tel:+4946190019894)
+## One-time links
 
-## When you share a secret
-
-For each new link, your browser encrypts the text before sending it.
-The part of the link after `#` contains the key material. It stays in the browser.
-Anyone with the complete link can reveal the text while the link is valid.
-
-The database holds a random link ID, encrypted text, a value used to verify
-the retrieval request, and timestamps. We use these data to deliver the
-message once. When someone selects **Reveal** with a valid link, the app
-deletes that copy from the live database before sending it to the browser
-for decryption. Simply opening the link does not consume it.
-
-Unused links expire after the period you select, from 10 minutes to 14 days.
-The app checks for expired records every five seconds and removes them.
-Each link has its own copy, so using one link leaves the others available.
+Your browser encrypts each new message. For each link we store the encrypted
+message, a random ID, a verification value and timestamps. Anyone with the
+complete link can retrieve the message once. We delete the record from the
+live database on retrieval or shortly after the chosen expiry (10 minutes
+to 14 days).
 
 ## Hosting and security
 
-Fly.io, Inc. (USA) hosts the app and its PostgreSQL database in Frankfurt,
-Germany. The database uses an encrypted volume. Deleting a record from
-the live database does not remove it from existing snapshots.
-[Fly.io stores volume snapshots](https://fly.io/legal/security-questionnaire/)
-in the US and retains them for five days by default. The configurable
-retention period ranges from one to 60 days.
+Fly.io, Inc. (USA) hosts the app and database in Frankfurt, Germany. To
+deliver and protect the service, we process IP addresses, browser details,
+request times, paths including link IDs, and errors. The app keeps an IP
+hash for the connection and uses it to count new links in memory. Counters
+normally expire within two minutes.
 
-To deliver pages and maintain a live connection, the service processes your
-IP address, request time, requested path and browser information. The path
-can include a link ID. We need connection data to make the demo work.
-To limit abuse, the app counts new links against a hash of the network
-address in memory. It uses one-minute windows and clears expired entries
-every minute.
+Fly.io routes requests through its global network. Its [service providers](https://fly.io/legal/sub-processors/)
+support hosting, backups and diagnostics. During support or abuse investigations,
+US providers may analyse log entries using AI.
 
-Application logs can include request paths, timestamps and errors.
-Fly.io makes logs available for seven days and keeps an archive in the US for
-30 days. Sampled diagnostic traces can include IP addresses and are kept
-in the US for up to 60 days. Fly.io relies on the EU–US Data Privacy
-Framework for covered transfers and provides standard contractual clauses
-for other restricted transfers.
+[Fly.io](https://fly.io/legal/security-questionnaire/) makes application logs
+available for seven days and archives them in the US for 30 days. Sampled
+traces including IP addresses remain in the US for up to 60 days. US database
+snapshots may retain deleted records until the snapshot expires (five days
+by default). Transfers to [certified Fly.io](https://www.dataprivacyframework.gov/participant/9027)
+rely on the European Commission’s EU–US Data Privacy Framework adequacy decision.
 
-## In your browser
+## Browser storage
 
-The signed session cookie `_unfold_once_key` helps protect requests against
-forgery. Your browser normally removes it when the session ends. The app
-also uses browser storage to manage navigation and reconnects. If you choose
-Light or Dark, your browser saves that preference under `theme` until you
-choose System or clear site data. These functions use storage necessary
-for the service you request (§ 25(2) no. 2 TDDDG). The demo uses no
-advertising or analytics.
+The session cookie `_unfold_once_key` protects requests against forgery.
+Navigation data lasts for the tab session. After connection failures, a retry
+counter keyed by page path can remain until that page reconnects or you clear
+site data. We remember your chosen theme until you select System or clear
+site data (§ 25(2) no. 2 TDDDG).
 
-## Contact and legal basis
+## Contact
 
-We process your contact details and the information you send to answer
-your questions. Please leave secrets and complete links out of support
-requests. We delete correspondence within 30 days of resolving an inquiry
-unless legal obligations or claims require longer retention. Apple
-Distribution International Ltd. (Ireland) provides iCloud Mail and may
-process email in the US. You can [request a copy of Apple's standard
-contractual clauses](https://www.apple.com/legal/privacy/contact/).
-
-Our legitimate interests are providing a working one-time sharing demo,
-preventing abuse, diagnosing faults and responding to inquiries
-(Art. 6(1)(f) GDPR). You have no legal or contractual obligation to use
-the demo or provide personal information.
+We use your contact details and message to reply. We delete correspondence
+within 30 days of resolving your inquiry unless legal duties or claims require
+longer retention. Apple Distribution International Ltd. (Ireland) provides
+iCloud Mail. US transfers are covered by [standard contractual clauses you
+can request from Apple](https://www.apple.com/legal/privacy/contact/).
 
 ## Your rights
 
-You can contact [info@farens.me](mailto:info@farens.me) to request access,
-correction, erasure, restriction or portability where applicable
-(Arts. 15–20 GDPR). You can also lodge a complaint with a supervisory
-authority such as [ULD Schleswig-Holstein](https://www.datenschutzzentrum.de/)
-(Art. 77 GDPR).
+You can request access, correction, erasure or restriction of processing
+and lodge a complaint with a data protection authority.
 
 ## Right to object
 
-Under Art. 21 GDPR, you may object at any time on grounds relating to your
-particular situation to processing based on legitimate interests. We will
-stop unless we can show compelling grounds that outweigh your interests,
-rights and freedoms or we need the data for legal claims.
+You may object at any time for reasons specific to your situation (Art. 21
+GDPR). We will stop processing unless we demonstrate compelling legitimate
+grounds overriding your interests, rights and freedoms or need the data for
+legal claims.
