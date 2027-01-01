@@ -1,16 +1,18 @@
 # Security and access
 
-Serve Share a Secret on its own HTTPS hostname at `/`. Set `PHX_HOST` to
+Serve UnfoldOnce on its own HTTPS hostname at `/`. Set `PHX_HOST` to
 the hostname alone. Review the [proxy examples](proxies/README.md) before
 enabling traffic.
 
 ## What the host can see
 
 New links use [browser-side encryption](../client-encryption.md). The root
-key travels in the `#v1.` fragment. The browser removes it before connecting
+key travels in the `#v2.` fragment. The browser removes it before connecting
 to LiveView. The server stores ciphertext, an opaque ID, a claim verifier and
 metadata. It can observe sizes, addresses and timing. A database copy alone
-does not contain the key required to decrypt a new record.
+does not contain the key required to decrypt a new record. The browser
+continues to read the legacy `#v1.` format so existing links survive the
+UnfoldOnce rebrand.
 
 The operator controls the JavaScript sent to browsers. A compromised host
 could change it to capture secrets. Protect the build and deployment pipeline,

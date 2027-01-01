@@ -93,7 +93,7 @@ db -c "ALTER SYSTEM SET ssl_cert_file = '/tmp/db.pem'" \
    -c "ALTER SYSTEM SET ssl = 'on'" -c 'SELECT pg_reload_conf()' >/dev/null
 docker compose run --rm --no-deps -v "$PWD/ca.pem:/tmp/ca.pem:ro" \
   -e DATABASE_CA_CERT_FILE=/tmp/ca.pem migrate sh -ec '
-    DATABASE_URL="$DATABASE_URL?sslmode=require" /app/bin/share_secret eval "$1"
+    DATABASE_URL="$DATABASE_URL?sslmode=require" /app/bin/unfold_once eval "$1"
   ' sh 'Application.load(:share_secret)
     Ecto.Migrator.with_repo(ShareSecret.Repo, fn repo ->
       [[true]] = repo.query!("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()").rows

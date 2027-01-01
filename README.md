@@ -22,7 +22,7 @@ The idea for this project came from https://github.com/Luzifer/ots. I wanted to 
 
 ## Self-Hosted
 
-Run [Share a Secret 0.9.0](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret)
+Run [UnfoldOnce 0.9.0](https://github.com/Flo0807/unfoldonce/pkgs/container/unfoldonce)
 on Linux AMD64 or ARM64 with PostgreSQL, HTTPS and WebSockets.
 
 | Deployment | Infrastructure |
@@ -71,8 +71,8 @@ then removes its containers and volumes.
 
 ```bash
 scripts/check-self-hosting.sh
-docker build --build-arg FLY_IO_RELEASE=false -t share-a-secret:local .
-scripts/test-self-hosting.sh share-a-secret:local
+docker build --build-arg FLY_IO_RELEASE=false -t unfoldonce:local .
+scripts/test-self-hosting.sh unfoldonce:local
 ```
 
 ### Development server

@@ -3,10 +3,10 @@ kind: Job
 metadata:
   # Job pod templates are immutable. Use a new release suffix for every
   # migration instead of editing an already-completed Job in place.
-  name: share-a-secret-migrate-0-9-0
-  namespace: share-a-secret
+  name: unfoldonce-migrate-0-9-0
+  namespace: unfoldonce
   labels:
-    app.kubernetes.io/name: share-a-secret
+    app.kubernetes.io/name: unfoldonce
     app.kubernetes.io/component: migration
     app.kubernetes.io/version: "0.9.0"
 spec:
@@ -16,7 +16,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: share-a-secret
+        app.kubernetes.io/name: unfoldonce
         app.kubernetes.io/component: migration
         app.kubernetes.io/version: "0.9.0"
     spec:
@@ -45,11 +45,11 @@ spec:
       volumes:
         - name: migration-secrets
           secret:
-            secretName: share-a-secret-migration
+            secretName: unfoldonce-migration
             defaultMode: 0440
       containers:
         - name: migrate
-          image: ghcr.io/flo0807/share-a-secret:0.9.0
+          image: ghcr.io/flo0807/unfoldonce:0.9.0
           imagePullPolicy: IfNotPresent
           command: ["/app/bin/migrate"]
           env:

@@ -27,15 +27,15 @@ docker compose ps --all
 docker compose logs --tail=50 database migrate permissions app
 
 # Swarm manager
-docker stack ps share-a-secret --no-trunc
-docker service logs --tail 50 share-a-secret_migrate
-docker service logs --tail 50 share-a-secret_app
+docker stack ps unfoldonce --no-trunc
+docker service logs --tail 50 unfoldonce_migrate
+docker service logs --tail 50 unfoldonce_app
 
 # Kubernetes
-kubectl -n share-a-secret get jobs,pods,svc,ingress,endpointslices
-kubectl -n share-a-secret logs job/share-a-secret-migrate-0-9-0
-kubectl -n share-a-secret logs deployment/share-a-secret
-kubectl -n share-a-secret get events --sort-by=.metadata.creationTimestamp
+kubectl -n unfoldonce get jobs,pods,svc,ingress,endpointslices
+kubectl -n unfoldonce logs job/unfoldonce-migrate-0-9-0
+kubectl -n unfoldonce logs deployment/unfoldonce
+kubectl -n unfoldonce get events --sort-by=.metadata.creationTimestamp
 ```
 
 After fixing the cause, repeat the [verification checklist](README.md#verify-the-deployment).

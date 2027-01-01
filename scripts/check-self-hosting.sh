@@ -28,7 +28,7 @@ kubeconform -strict -summary "$docs"/kubernetes/*.yaml
 
 # Check rendered Compose aliases as well as independent workload definitions.
 version=$(sed -nE 's/^ +version: "([^"]+)",/\1/p' mix.exs)
-expected="ghcr.io/flo0807/share-a-secret:$version"
+expected="ghcr.io/flo0807/unfoldonce:$version"
 [[ -n "$version" ]]
 for image in $(docker compose -f compose.example.yml config --images); do
   case "$image" in

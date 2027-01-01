@@ -30,8 +30,8 @@ before publishing it with private permissions. It never replaces an existing
 file. Store archives on a private filesystem that supports hard links.
 
 ```bash
-install -d -m 700 "$HOME/share-a-secret-backups"
-sh backup.sh "$HOME/share-a-secret-backups/metadata-$(date -u +%Y%m%dT%H%M%SZ).dump"
+install -d -m 700 "$HOME/unfoldonce-backups"
+sh backup.sh "$HOME/unfoldonce-backups/metadata-$(date -u +%Y%m%dT%H%M%SZ).dump"
 ```
 
 By default the script uses [`--exclude-table-data=public.secrets`](https://www.postgresql.org/docs/18/app-pgdump.html).
@@ -54,9 +54,9 @@ Stop any additional writers outside Compose yourself.
 
    ```bash
    set -e
-   install -d -m 700 "$HOME/share-a-secret-backups"
+   install -d -m 700 "$HOME/unfoldonce-backups"
    docker compose stop app
-   sh backup.sh --full "$HOME/share-a-secret-backups/before-090.dump"
+   sh backup.sh --full "$HOME/unfoldonce-backups/before-090.dump"
    ```
 
 3. In a **different project**, follow [Install](docker-compose/README.md#install)
@@ -75,7 +75,7 @@ the selected private archive, for example the full dump from step 2.
 
 ```bash
 set -e
-archive="$HOME/share-a-secret-backups/before-090.dump"
+archive="$HOME/unfoldonce-backups/before-090.dump"
 docker compose up -d --wait database
 sh restore.sh "$archive"
 docker compose up -d

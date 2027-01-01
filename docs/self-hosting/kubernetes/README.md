@@ -10,7 +10,7 @@ and limits using [measurements from your deployment](../README.md#plan-the-deplo
 ## Prepare the namespace and edge
 
 1. Run `kubectl apply -f namespace.yaml`. Provision a TLS Secret named
-   `share-a-secret-tls` in namespace `share-a-secret` for the public hostname.
+   `unfoldonce-tls` in namespace `unfoldonce` for the public hostname.
    Point DNS at the controller.
 2. Replace `secrets.example.com` in `deployment.yaml`, `migration-job.yaml`
    and [ingress.yaml](ingress.yaml). Set `spec.ingressClassName` if the cluster
@@ -63,8 +63,8 @@ Update both images and use a unique Job name for this release. Keep old
 writers offline after migration.
 
 ```bash
-kubectl -n share-a-secret scale deployment/share-a-secret --replicas=0
-kubectl -n share-a-secret wait --for=delete pod -l app.kubernetes.io/component=web --timeout=2m
+kubectl -n unfoldonce scale deployment/unfoldonce --replicas=0
+kubectl -n unfoldonce wait --for=delete pod -l app.kubernetes.io/component=web --timeout=2m
 ```
 
 For both new installations and upgrades, create a fresh Job. Use the same
@@ -73,12 +73,12 @@ name in the wait command as in the manifest.
 ```bash
 set -e
 kubectl create -f migration-job.yaml
-kubectl -n share-a-secret wait --for=condition=complete job/share-a-secret-migrate-0-9-0 --timeout=15m
+kubectl -n unfoldonce wait --for=condition=complete job/unfoldonce-migrate-0-9-0 --timeout=15m
 ```
 
 On error or timeout, keep the app offline. Inspect the Job using
-`kubectl -n share-a-secret describe job/share-a-secret-migrate-0-9-0` and
-`kubectl -n share-a-secret logs job/share-a-secret-migrate-0-9-0`. Resolve the
+`kubectl -n unfoldonce describe job/unfoldonce-migrate-0-9-0` and
+`kubectl -n unfoldonce logs job/unfoldonce-migrate-0-9-0`. Resolve the
 cause and confirm that no migration is running before retrying with a new
 name. A completed Job from an older deployment cannot verify this migration.
 
@@ -88,8 +88,8 @@ Then deploy and check the endpoints.
 ```bash
 set -e
 kubectl apply -f service.yaml -f deployment.yaml
-kubectl -n share-a-secret rollout status deployment/share-a-secret --timeout=5m
-kubectl -n share-a-secret get endpointslices -l kubernetes.io/service-name=share-a-secret
+kubectl -n unfoldonce rollout status deployment/unfoldonce --timeout=5m
+kubectl -n unfoldonce get endpointslices -l kubernetes.io/service-name=unfoldonce
 kubectl apply -f ingress.yaml
 ```
 
@@ -99,6 +99,6 @@ controller and denial from an unrelated pod. [Verify the public URL](../README.m
 before opening traffic. Recover forward after incompatible schema changes.
 
 For [credential rotation](../database.md#rotate-access), update the mounted
-Secrets and run `kubectl -n share-a-secret rollout restart deployment/share-a-secret`.
+Secrets and run `kubectl -n unfoldonce rollout restart deployment/unfoldonce`.
 Check rollout status again. The release reads files at startup. Verify new
 migration credentials with a fresh Job during maintenance.

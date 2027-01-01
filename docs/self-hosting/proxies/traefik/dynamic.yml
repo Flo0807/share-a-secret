@@ -15,21 +15,21 @@ http:
           X-Forwarded-Proto: https
 
   routers:
-    share-a-secret:
+    unfoldonce:
       rule: Host(`secrets.example.com`)
       entryPoints:
         - websecure
       middlewares:
         - security-headers
-      service: share-a-secret
+      service: unfoldonce
       tls: {}
 
   services:
-    share-a-secret:
+    unfoldonce:
       loadBalancer:
         passHostHeader: true
         servers:
-          - url: http://share-a-secret-app:4000
+          - url: http://unfoldonce-app:4000
 
 tls:
   certificates:

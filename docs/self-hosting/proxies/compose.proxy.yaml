@@ -18,9 +18,9 @@ services:
       default: {}
       proxy:
         aliases:
-          - share-a-secret-app
+          - unfoldonce-app
 
 networks:
   proxy:
-    name: share-a-secret-proxy
+    name: unfoldonce-proxy
     external: true
