@@ -21,24 +21,25 @@ Tech stack:
 The idea for this project came from https://github.com/Luzifer/ots. I wanted to build something similar using Elixir and Phoenix. If you want to be able to share files as well, check out the linked project.
 
 ## Self-Hosted
- 
-In order to add an extra layer of security, you should host this application yourself. This way you can be sure that the secrets are only stored on your server and not on a third-party server. 
-To keep it simple, we provide a [Docker image](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret) you can use to run the application.
 
-You can use the following tags:
-- `latest`: The latest stable version of the application
-- `<version>`: A specific version of the application (see [releases](https://github.com/Flo0807/share-a-secret/releases) for all released versions)
-- `main`: The latest version of the `main` branch
+Run [Share a Secret 0.9.0](https://github.com/Flo0807/share-a-secret/pkgs/container/share-a-secret)
+on Linux AMD64 or ARM64 with PostgreSQL, HTTPS and WebSockets.
 
-### Docker Compose
+| Deployment | Infrastructure |
+| --- | --- |
+| [Docker Compose](docs/self-hosting/docker-compose/README.md) | One host with an included PostgreSQL database and a host or container proxy |
+| [Docker Swarm](docs/self-hosting/docker-swarm/README.md) | Swarm with an external database and a proxy on a private overlay |
+| [Kubernetes](docs/self-hosting/kubernetes/README.md) | Cluster with an external database, Ingress and TLS |
 
-Follow the [Compose guide](docs/self-hosting/docker-compose/README.md) to
-generate credentials, provision PostgreSQL and start the application behind
-a trusted HTTPS proxy. The Compose file requires the accompanying setup scripts.
+Start with the [self-hosting guide](docs/self-hosting/README.md) for sizing,
+[runtime settings on other platforms](docs/self-hosting/README.md#runtime-settings)
+and a verification checklist. Review [security and access](docs/self-hosting/security.md)
+before publishing the service. Only enable trusted proxy headers when direct
+access to the app is blocked and the proxy replaces incoming forwarding headers.
 
-Before upgrading, read [backup and recovery](docs/self-hosting/backup-and-restore.md).
-The [browser encryption migration](docs/client-encryption.md#legacy-migration)
-is forward-only. A stale restore can reactivate used links.
+**Upgrading from 0.8.0 or earlier?** The browser-encryption migration is
+forward-only. Read [backup, restore and upgrades](docs/self-hosting/backup-and-restore.md)
+before changing the deployment. Restoring old rows can make used links work again.
 
 ## Development
 
@@ -59,6 +60,20 @@ The entry point is `assets/js/app.ts`. Esbuild bundles it as `app.js` for Phoeni
 Run `mix precommit` for the Elixir suite, strict TypeScript checks, linting, formatting checks and Node tests. To format TypeScript, run `npm run format --prefix assets`.
 
 For the browser suite, install Chromium with `npm exec --prefix assets -- playwright install chromium --only-shell`, then run `mix assets.build` and `mix test --warnings-as-errors --only playwright`.
+
+### Self-hosting tests
+
+After installing the project dependencies and Chromium, use Docker with
+Compose v2.24.4+, OpenSSL, curl, Python 3 and kubeconform. The integration
+suite starts a disposable Compose project with local HTTPS, tests browser
+claims, database outages, TLS, backups and a PostgreSQL 17 to 18 upgrade,
+then removes its containers and volumes.
+
+```bash
+scripts/check-self-hosting.sh
+docker build --build-arg FLY_IO_RELEASE=false -t share-a-secret:local .
+scripts/test-self-hosting.sh share-a-secret:local
+```
 
 ### Development server
 

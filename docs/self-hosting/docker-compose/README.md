@@ -3,7 +3,7 @@
 This guide installs Share a Secret 0.9.0 with PostgreSQL 18 on one Linux
 AMD64 or ARM64 host. Use Docker Engine with Compose v2.24.4 or newer, OpenSSL,
 curl, a DNS record and an HTTPS proxy. Only the proxy should be publicly
-reachable.
+reachable. Review [security and access](../security.md) first.
 
 **Existing deployment?** Follow [the upgrade procedure](../backup-and-restore.md)
 before changing the Compose project, passwords or volume. PostgreSQL 18 uses a
@@ -33,8 +33,9 @@ private and stable. Shell variables override values in `.env`. Avoid running
 
 ## Start and verify
 
-The example uses a reverse proxy running on the Docker host. Keep port 4000
-on loopback and expose only the proxy to the internet.
+For a containerized proxy, follow [the Traefik instructions](../proxies/README.md#dockerized-traefik-proxy)
+**before** starting the stack. Keep using the overlay for updates. For a proxy
+running on the host, use the base configuration below.
 
 ```bash
 docker compose up -d
@@ -46,15 +47,15 @@ curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:4000
 - `database` runs [init-db.sh](init-db.sh) on an empty volume. The file
   contains no credentials and must be readable by the container's PostgreSQL user.
 - `migrate` waits for PostgreSQL, then runs the release migrations as
-  `share_migrator`. The `permissions` service grants the web role access to the secrets table.
+  `share_migrator`. The `permissions` service grants [runtime access](../database.md#grant-access-after-migration).
   Both should exit with code zero.
 - `app` starts with restricted credentials and binds to `127.0.0.1:4000`.
   To change the host port, update `APP_PORT` in `.env`, the proxy upstream and
   the test URL. PostgreSQL has no published port.
 
-Set the public hostname in the [Caddyfile](../proxies/Caddyfile) and
-install it on the host. Check that the site loads over HTTPS and a disposable
-link can be revealed exactly once. The default `TRUST_PROXY_HEADERS=true` requires a trusted local host and
+Configure [Caddy or nginx](../proxies/README.md#host-proxy) on the host,
+then [verify the deployment](../README.md#verify-the-deployment) through
+HTTPS. The default `TRUST_PROXY_HEADERS=true` requires a trusted local host and
 a proxy that replaces forwarded headers. Limit access to Docker and the host.
 
 ## Maintain the installation
@@ -94,3 +95,5 @@ for the role being rotated. Update the matching `APP_PASSWORD`,
 `MIGRATOR_PASSWORD` or `POSTGRES_PASSWORD` in `.env`. Run `docker compose up -d`
 to recreate affected containers and verify the service. Rotate
 `SECRET_KEY_BASE` separately if compromised. This ends existing sessions.
+
+[Troubleshooting](../troubleshooting.md) · [Self-hosting overview](../README.md)

@@ -41,3 +41,5 @@ npm-debug.log
 # Local self-hosting settings and database archives
 .env
 *.dump
+/docs/self-hosting/proxies/traefik/certs/
+/docs/self-hosting/kubernetes/secret.yaml

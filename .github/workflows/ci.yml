@@ -160,6 +160,35 @@ jobs:
           docker compose version
           openssl version
 
+      - name: Install kubeconform
+        env:
+          KUBECONFORM_VERSION: 0.7.0
+        run: |
+          case "$(uname -m)" in
+            x86_64)
+              KUBECONFORM_ARCH=amd64
+              KUBECONFORM_SHA256=c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3
+              ;;
+            aarch64)
+              KUBECONFORM_ARCH=arm64
+              KUBECONFORM_SHA256=cc907ccf9e3c34523f0f32b69745265e0a6908ca85b92f41931d4537860eb83c
+              ;;
+            *)
+              echo "Unsupported runner architecture: $(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+
+          archive="$RUNNER_TEMP/kubeconform-linux-$KUBECONFORM_ARCH.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" \
+            "https://github.com/yannh/kubeconform/releases/download/v$KUBECONFORM_VERSION/kubeconform-linux-$KUBECONFORM_ARCH.tar.gz"
+          printf '%s  %s\n' "$KUBECONFORM_SHA256" "$archive" | sha256sum --check -
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/kubeconform"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/kubeconform" -v
+
       - name: Install npm dependencies for self-hosting tests
         run: |
           mix deps.get --only test
@@ -211,6 +240,9 @@ jobs:
             test -s /etc/ssl/certs/ca-certificates.crt
             command -v curl
           '
+
+      - name: Check self-hosting manifests
+        run: bash scripts/check-self-hosting.sh
 
       - name: Test self-hosting image
         env:
